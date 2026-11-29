@@ -6016,6 +6016,96 @@ function composeSlide(s, deck) {
     imageFrame: (th, ib) => [R(ib.x - 0.08, ib.y - 0.08, ib.w + 0.16, ib.h + 0.16, null, { line: LINE, lw: 1 })],
   };
 }
+// 2026-11-28：处方笺——整页就是一张门诊处方笺：顶上「处　方　笺」、右上角处方类别小框（普通 / 急诊 / 儿科，章节轮换，纸色也跟着换：白、淡黄、淡绿），一栏栏姓名、科别、日期；左边一个大大的「Rp」，标题像医生手写在药品栏里；底下医师、审核、调配、核对签名栏，红色只用来盖「已审核」章；章节叫「第 1 剂」；内容页底下一板胶囊，翻一页抠掉一粒；结尾盖大红章「已调配」，写「遵医嘱」
+{
+  const DESK = 'D9DEE2'; const PRINT = '2F4A66'; const PEN = '1D2A4D'; const RED = 'C33A2E'; const MUTED = '7A8592'; const LINE = 'B8C3CE';
+  const PAPERS = [['FFFFFF', '普通'], ['FBF2D3', '急诊'], ['E8F0E2', '儿科']];
+  const today = () => { const d = new Date(); return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`; };
+  const stamp = (x, y, w, h, t, size, big) => big
+    ? [R(x, y, w, h, null, { line: RED, lw: 2.5 }), R(x + 0.08, y + 0.08, w - 0.16, h - 0.16, null, { line: RED, lw: 0.75 }), TX(x, y, w, h, t, { size, bold: true, color: RED, font: '黑体', align: 'center', valign: 'middle', cs: 6, ls: 1 })]
+    : [R(x, y, w, h, null, { line: RED, lw: 1.25 }), TX(x, y, w, h, t, { size, bold: true, color: RED, font: '黑体', align: 'center', valign: 'middle', cs: 2, ls: 1 })];
+  // 一张处方笺；返回图元和中间药品栏的位置
+  const slip = (x, y, w, h, o) => {
+    const [paper, kind] = PAPERS[(o.kind || 0) % 3];
+    const E = [R(x + 0.05, y + 0.07, w, h, 'C5CBD1'), R(x, y, w, h, paper, { line: LINE, lw: 0.75 })];
+    E.push(TX(x + 0.4, y + 0.3, 2.6, 0.3, o.no || 'No. 0000001', { size: 10, color: MUTED, font: 'Arial', ls: 1 }));
+    E.push(R(x + w - 1.35, y + 0.3, 0.95, 0.46, null, { line: PRINT, lw: 1 }), TX(x + w - 1.35, y + 0.3, 0.95, 0.46, kind, { size: 15, bold: true, color: PRINT, font: '黑体', align: 'center', valign: 'middle', cs: 2, ls: 1 }));
+    E.push(TX(x, y + 0.24, w, 0.3, '门　诊', { size: 11, color: PRINT, font: '宋体', align: 'center', cs: 6, ls: 1 }), TX(x, y + 0.52, w, 0.55, '处　方　笺', { size: 24, bold: true, color: PRINT, font: '宋体', align: 'center', valign: 'middle', cs: 10, ls: 1 }));
+    // 姓名 / 科别 / 日期
+    const fx = x + 0.4; const fw = w - 0.8; const fy = y + 1.25;
+    const fields = [['姓名', o.who || '', 0.3], ['科别', o.dept || '汇报科', 0.3], ['日期', o.date || today(), 0.4]];
+    let cx = fx;
+    fields.forEach(([k, v, r]) => { const cw = fw * r; E.push(TX(cx, fy, 0.6, 0.4, k, { size: 11, color: PRINT, font: '宋体', valign: 'bottom', ls: 1 }), TX(cx + 0.62, fy - 0.02, cw - 0.85, 0.42, v, { size: fitPt(v, cw - 0.85, 0.42, 15, 9, 1), color: PEN, font: '楷体', valign: 'bottom', ls: 1 }), HL(cx + 0.6, fy + 0.42, cw - 0.8, LINE, 0.6)); cx += cw; });
+    const ly = fy + 0.62; E.push(HL(fx, ly, fw, PRINT, 1.5), HL(fx, ly + 0.06, fw, PRINT, 0.5));
+    // 大大的 Rp
+    const rs = o.rpSize || 54; const rh = rs / 72 * 1.1;
+    E.push(TX(fx - 0.05, ly + 0.2, rs / 72 * 1.5, rh, 'Rp', { size: rs, bold: true, color: PRINT, font: 'Times New Roman', ls: 1 }), LN(fx + rs / 72 * 0.35, ly + 0.2 + rh * 0.62, fx + rs / 72 * 0.72, ly + 0.2 + rh * 0.98, PRINT, rs / 30));
+    // 底部签名栏
+    const by = y + h - 0.9; E.push(HL(fx, by, fw, PRINT, 0.9));
+    const sig = [['医师', o.doctor || ''], ['审核', ''], ['调配', o.dispensed ? '刘' : ''], ['核对', o.dispensed ? '陈' : ''], ['金额', '']];
+    const sw = fw / sig.length;
+    sig.forEach(([k, v], i) => { const sx = fx + i * sw; E.push(TX(sx, by + 0.18, 0.6, 0.4, k, { size: 10, color: PRINT, font: '宋体', valign: 'middle', ls: 1 }), HL(sx + 0.6, by + 0.58, sw - 0.85, LINE, 0.6)); if (v) E.push(TX(sx + 0.6, by + 0.18, sw - 0.85, 0.4, v, { size: 14, color: PEN, font: '楷体', align: 'center', valign: 'middle', ls: 1 })); if (k === '审核' && o.checked) E.push(...stamp(sx + 0.7, by + 0.16, Math.min(1.05, sw - 0.95), 0.4, '已审核', 11)); });
+    const ax = fx + rs / 72 * 1.55; return { E, area: { x: ax, y: ly + 0.3, w: x + w - 0.45 - ax, h: by - 0.2 - (ly + 0.3) } };
+  };
+  // 一板胶囊：taken 粒已经抠掉
+  const blister = (x, y, n, taken) => {
+    const cw = 0.42; const gap = 0.12; const w = n * cw + (n + 1) * gap; const E = [R(x, y, w, 0.5, 'E6E9EC', { line: 'AEB7C0', lw: 0.75, r: 0.08 })];
+    for (let i = 0; i < n; i++) {
+      const px = x + gap + i * (cw + gap); const py = y + 0.14;
+      if (i < taken) E.push(R(px, py, cw, 0.22, null, { line: 'AEB7C0', lw: 0.5, r: 0.11 }));
+      else E.push(R(px, py, cw, 0.22, 'FFFFFF', { line: '7F8FA0', lw: 0.75, r: 0.11 }), R(px + cw / 2, py + 0.025, cw / 2 - 0.03, 0.17, '6F86A0', { r: 0.085 }));
+    }
+    return { E, w };
+  };
+  THEMES.d20261128 = {
+    name: '处方笺', daily: '2026-11-28',
+    main: PRINT, soft: 'EEF1F4', accent: PRINT, bg: 'FFFFFF', text: PEN, muted: MUTED, line: LINE, head: '黑体', body: '微软雅黑', marker: 'square', card: 'rule',
+    cover(th, s, deck) {
+      const title = s.title || deck.title || '';
+      const E = [R(0, 0, SW, SH, DESK)];
+      const p = slip(0.55, 0.32, SW - 1.1, SH - 0.64, { who: s.foot || '', checked: true, rpSize: 80, no: 'No. 0000001' });
+      E.push(...p.E); const a = p.area;
+      E.push(TX(a.x, a.y, a.w, a.h - 1.0, title, { size: fitPt(title, a.w, a.h - 1.0, 48, 22, 1.2), bold: true, color: PEN, font: '楷体', valign: 'middle', ls: 1.2 }));
+      E.push(TX(a.x, a.y + a.h - 0.75, 0.8, 0.5, '用法', { size: 12, color: PRINT, font: '宋体', valign: 'middle', ls: 1 }), TX(a.x + 0.8, a.y + a.h - 0.75, a.w - 0.8, 0.5, s.sub || '遵医嘱', { size: fitPt(s.sub || '遵医嘱', a.w - 0.8, 0.5, 18, 10, 1.1), color: PEN, font: '楷体', valign: 'middle', ls: 1.1 }), HL(a.x + 0.8, a.y + a.h - 0.22, a.w - 0.8, LINE, 0.6));
+      return E;
+    },
+    section(th, s, deck, no) {
+      const t = s.title || '';
+      const E = [R(0, 0, SW, SH, DESK)];
+      const p = slip(1.2, 0.32, SW - 2.4, SH - 0.64, { kind: no - 1, dept: `第 ${no} 剂`, no: `No. ${String(no).padStart(7, '0')}`, rpSize: 60 });
+      E.push(...p.E); const a = p.area;
+      const th2 = Math.min(2.8, a.h - 1.4);
+      E.push(TX(a.x, a.y, a.w - 1.2, 0.45, `第 ${no} 剂`, { size: 14, color: PRINT, font: '宋体', valign: 'middle', cs: 2, ls: 1 }), TX(a.x + a.w - 1.2, a.y + 0.5, 1.2, th2, `× ${no}`, { size: 26, color: PEN, font: '楷体', align: 'right', valign: 'middle', ls: 1 }));
+      E.push(TX(a.x, a.y + 0.5, a.w - 1.4, th2, t, { size: fitPt(t, a.w - 1.4, th2, 54, 22, 1.15), bold: true, color: PEN, font: '楷体', valign: 'middle', ls: 1.15 }), HL(a.x, a.y + 0.6 + th2, a.w, LINE, 0.6));
+      const uy = a.y + 0.8 + th2; const uh = Math.max(0.5, a.y + a.h - uy);
+      E.push(TX(a.x, uy, 0.8, 0.5, '用法', { size: 12, color: PRINT, font: '宋体', valign: 'middle', ls: 1 }), TX(a.x + 0.8, uy, a.w - 0.8, uh, s.sub || '每日一次　按序阅读', { size: fitPt(s.sub || '每日一次　按序阅读', a.w - 0.8, uh, 18, 10, 1.25), color: PEN, font: '楷体', ls: 1.25 }));
+      return E;
+    },
+    end(th, s, deck) {
+      const t = s.title || '谢谢！';
+      const E = [R(0, 0, SW, SH, DESK)];
+      const p = slip(1.2, 0.32, SW - 2.4, SH - 0.64, { who: s.sub || deck.title || '', checked: true, dispensed: true, rpSize: 60, no: 'No. 0000099' });
+      E.push(...p.E); const a = p.area;
+      E.push(TX(a.x, a.y, a.w, 1.8, t, { size: fitPt(t, a.w, 1.8, 54, 24, 1.15), bold: true, color: PEN, font: '楷体', valign: 'middle', ls: 1.15 }));
+      E.push(TX(a.x, a.y + 2.0, 0.8, 0.5, '用法', { size: 12, color: PRINT, font: '宋体', valign: 'middle', ls: 1 }), TX(a.x + 0.8, a.y + 2.0, a.w - 0.8, 0.5, '遵医嘱　按时服用', { size: 18, color: PEN, font: '楷体', valign: 'middle', ls: 1 }));
+      E.push(...stamp(a.x + a.w - 2.9, a.y + a.h - 1.15, 2.7, 1.0, '已调配', 30, true));
+      return E;
+    },
+    frame(th, s, deck, pg) {
+      const t = s.title || '';
+      const n = Math.max(1, (deck.slides || []).length);
+      const E = [R(0, 0, SW, SH, 'FFFFFF')];
+      E.push(TX(0.75, 0.4, SW - 4.0, 0.95, t, { size: fitPt(t, SW - 4.0, 0.95, 28, 16, 1.1), bold: true, color: PEN, font: th.head, valign: 'middle', ls: 1.1 }));
+      E.push(TX(SW - 3.0, 0.45, 0.9, 0.8, 'Rp', { size: 30, bold: true, color: PRINT, font: 'Times New Roman', valign: 'middle', ls: 1 }), TX(SW - 2.1, 0.45, 1.35, 0.8, `No. ${String(pg).padStart(4, '0')}`, { size: 12, color: MUTED, font: 'Arial', align: 'right', valign: 'middle', ls: 1 }));
+      E.push(HL(0.75, 1.48, SW - 1.5, PRINT, 1.5), HL(0.75, 1.55, SW - 1.5, PRINT, 0.5));
+      // 底下一板胶囊，翻一页抠掉一粒
+      const k = 10; const b = blister(0.75, SH - 0.78, k, Math.round((pg / n) * k));
+      E.push(...b.E, TX(0.75 + b.w + 0.25, SH - 0.78, 4, 0.5, `第 ${pg} 粒　共 ${n} 粒`, { size: 10, color: MUTED, font: '宋体', valign: 'middle', ls: 1 }));
+      return { E, body: { x: 0.75, y: 1.85, w: SW - 1.5, h: SH - 2.85 } };
+    },
+    imageFrame: (th, ib) => [R(ib.x - 0.08, ib.y - 0.08, ib.w + 0.16, ib.h + 0.16, null, { line: LINE, lw: 1 })],
+  };
+}
 /* ===== 每日新风格结束 ===== */
 
 /* ---- 网页预览：同一组图元画成 HTML ---- */
