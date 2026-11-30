@@ -6106,6 +6106,96 @@ function composeSlide(s, deck) {
     imageFrame: (th, ib) => [R(ib.x - 0.08, ib.y - 0.08, ib.w + 0.16, ib.h + 0.16, null, { line: LINE, lw: 1 })],
   };
 }
+// 2026-11-29：电报纸——整页是一张老式电报纸：顶上「电　报　纸」，一排收报局、发报局、日期、时间、字数的表格，右上角等级小框（普通 / 加急 / 特急，章节轮换）；标题一个字一个格写在电报格子里，每格上面一个小格标着四位电码；底下发报人一栏，红色只用来盖「已拍发」章；章节叫「第 1 报」；内容页底下一条电报纸带，翻一页多打一排孔；结尾格子里写完最后一个字，再加一个「完」
+{
+  const DESK = 'D2CEC3'; const PAPER = 'F7F4EA'; const INK = '4A6250'; const TEXT = '262626'; const RED = 'B8322A'; const MUTED = '7D8579'; const LINE = 'B9C2B3'; const TAPE = 'EEE7D2';
+  const LEVELS = ['普通', '加急', '特急'];
+  const code = (ch) => String(1000 + ((ch.codePointAt(0) * 7919) % 9000)).slice(0, 4);
+  const today = () => { const d = new Date(); return [`${d.getMonth() + 1}月${d.getDate()}日`, `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`]; };
+  const stamp = (x, y, w, h, t, size) => [R(x, y, w, h, null, { line: RED, lw: 2.25, r: 0.06 }), R(x + 0.07, y + 0.07, w - 0.14, h - 0.14, null, { line: RED, lw: 0.6, r: 0.04 }), TX(x, y, w, h, t, { size, bold: true, color: RED, font: '黑体', align: 'center', valign: 'middle', cs: 4, ls: 1 })];
+  // 电报格子：每个字一格，上面一个小格写四位电码
+  const grid = (x, y, w, h, text, maxB, extra) => {
+    const chars = [...String(text).replace(/\s+/g, '')]; if (extra) chars.push(extra);
+    const n = Math.max(1, chars.length); let b = maxB; let cols = 1;
+    for (; b > 0.28; b -= 0.02) { cols = Math.max(1, Math.floor(w / b)); if (Math.ceil(n / cols) * b * 1.42 <= h) break; }
+    b = w / cols; const ch = b * 0.32; const rowH = b + ch + b * 0.1;
+    const used = Math.ceil(n / cols); const rows = Math.max(used, Math.min(Math.floor(h / rowH), used + 1));
+    const E = []; const gy = y + (h - rows * rowH) / 2;
+    for (let i = 0; i < rows * cols; i++) {
+      const c = chars[i]; const cx = x + (i % cols) * b; const cy = gy + Math.floor(i / cols) * rowH;
+      E.push(R(cx, cy, b, ch, null, { line: LINE, lw: 0.5 }), R(cx, cy + ch, b, b, null, { line: c ? INK : LINE, lw: c ? 0.75 : 0.5 }));
+      if (c) E.push(TX(cx, cy, b, ch, code(c), { size: Math.max(6, Math.min(14, b * 72 * 0.2)), color: MUTED, font: 'Arial', align: 'center', valign: 'middle', ls: 1 }), TX(cx, cy + ch, b, b, c, { size: b * 72 * 0.6, bold: true, color: (extra && i === n - 1) ? INK : TEXT, font: '宋体', align: 'center', valign: 'middle', ls: 1 }));
+    }
+    return { E, bottom: gy + rows * rowH, n };
+  };
+  // 一张电报纸
+  const form = (x, y, w, h, o) => {
+    const E = [R(x + 0.05, y + 0.07, w, h, 'B9B4A8'), R(x, y, w, h, PAPER, { line: LINE, lw: 0.75 })];
+    const fx = x + 0.4; const fw = w - 0.8;
+    E.push(TX(x, y + 0.22, w, 0.6, '电　报　纸', { size: 26, bold: true, color: INK, font: '宋体', align: 'center', valign: 'middle', cs: 10, ls: 1 }));
+    E.push(TX(fx, y + 0.32, 3, 0.4, `报号　${o.no || '001'}`, { size: 11, color: INK, font: '宋体', valign: 'middle', ls: 1 }));
+    const lv = LEVELS[(o.level || 0) % 3]; E.push(R(x + w - 1.35, y + 0.3, 0.95, 0.46, null, { line: INK, lw: 1 }), TX(x + w - 1.35, y + 0.3, 0.95, 0.46, lv, { size: 15, bold: true, color: INK, font: '黑体', align: 'center', valign: 'middle', cs: 2, ls: 1 }));
+    // 表头一排格子
+    const [md, hm] = today(); const ty = y + 1.0; const th = 0.62;
+    const cells = [['收报局', o.to || '本　地', 0.22], ['发报局', o.from || '筹备组', 0.22], ['日期', md, 0.2], ['时间', hm, 0.16], ['字数', String(o.count || 0), 0.2]];
+    E.push(R(fx, ty, fw, th, null, { line: INK, lw: 1 })); let cx = fx;
+    cells.forEach(([k, v, r], i) => { const cw = fw * r; if (i) E.push(VL(cx, ty, th, INK, 0.6)); E.push(TX(cx + 0.08, ty + 0.04, cw - 0.16, 0.22, k, { size: 8, color: INK, font: '宋体', ls: 1 }), TX(cx + 0.08, ty + 0.26, cw - 0.16, 0.32, v, { size: fitPt(v, cw - 0.16, 0.32, 13, 8, 1), color: TEXT, font: '楷体', align: 'center', valign: 'middle', ls: 1 })); cx += cw; });
+    // 收报人
+    const ry = ty + th + 0.12; E.push(TX(fx, ry, 1.0, 0.42, '收报人', { size: 11, color: INK, font: '宋体', valign: 'middle', ls: 1 }), TX(fx + 1.0, ry, fw - 1.0, 0.42, o.who || '各位', { size: fitPt(o.who || '各位', fw - 1.0, 0.42, 14, 8, 1), color: TEXT, font: '楷体', valign: 'middle', ls: 1 }), HL(fx + 1.0, ry + 0.42, fw - 1.0, LINE, 0.6));
+    // 底部发报人
+    const by = y + h - 0.75; E.push(HL(fx, by, fw, INK, 0.9), TX(fx, by + 0.12, 1.0, 0.42, '发报人', { size: 11, color: INK, font: '宋体', valign: 'middle', ls: 1 }), TX(fx + 1.0, by + 0.12, fw * 0.5 - 1.0, 0.42, o.sender || '', { size: fitPt(o.sender || '', fw * 0.5 - 1.0, 0.42, 13, 7, 1), color: TEXT, font: '楷体', valign: 'middle', ls: 1 }), HL(fx + 1.0, by + 0.54, fw * 0.5 - 1.2, LINE, 0.6));
+    return { E, area: { x: fx, y: ry + 0.62, w: fw, h: by - 0.15 - (ry + 0.62) }, stampAt: { x: x + w - 2.95, y: by + 0.08 } };
+  };
+  THEMES.d20261129 = {
+    name: '电报纸', daily: '2026-11-29',
+    main: INK, soft: 'EEF0E8', accent: INK, bg: PAPER, text: TEXT, muted: MUTED, line: LINE, head: '黑体', body: '微软雅黑', marker: 'square', card: 'rule',
+    cover(th, s, deck) {
+      const title = s.title || deck.title || '';
+      const E = [R(0, 0, SW, SH, DESK)];
+      const f = form(0.5, 0.3, SW - 1.0, SH - 0.6, { who: s.foot || '', sender: s.sub || '', count: [...title.replace(/\s+/g, '')].length });
+      E.push(...f.E); const a = f.area;
+      E.push(...grid(a.x, a.y, a.w, a.h, title, 1.15).E);
+      E.push(...stamp(f.stampAt.x, f.stampAt.y, 2.5, 0.5, '已拍发', 16));
+      return E;
+    },
+    section(th, s, deck, no) {
+      const t = s.title || '';
+      const E = [R(0, 0, SW, SH, DESK)];
+      const f = form(1.1, 0.3, SW - 2.2, SH - 0.6, { no: pad2(no).padStart(3, '0'), level: no - 1, who: `第 ${no} 报`, sender: s.sub || '', count: [...t.replace(/\s+/g, '')].length });
+      E.push(...f.E); const a = f.area;
+      E.push(...grid(a.x, a.y, a.w, a.h, t, 1.3).E);
+      return E;
+    },
+    end(th, s, deck) {
+      const t = s.title || '谢谢！';
+      const E = [R(0, 0, SW, SH, DESK)];
+      const f = form(1.1, 0.3, SW - 2.2, SH - 0.6, { no: '999', who: s.sub || '各位', sender: deck.title || '', count: [...t.replace(/\s+/g, '')].length + 1 });
+      E.push(...f.E); const a = f.area;
+      E.push(...grid(a.x, a.y, a.w, a.h, t, 1.3, '完').E);
+      E.push(...stamp(f.stampAt.x, f.stampAt.y, 2.5, 0.5, '已拍发', 16));
+      return E;
+    },
+    frame(th, s, deck, pg) {
+      const t = s.title || '';
+      const n = Math.max(1, (deck.slides || []).length);
+      const E = [R(0, 0, SW, SH, PAPER)];
+      E.push(TX(0.75, 0.4, SW - 3.8, 0.95, t, { size: fitPt(t, SW - 3.8, 0.95, 28, 16, 1.1), bold: true, color: TEXT, font: th.head, valign: 'middle', ls: 1.1 }));
+      E.push(R(SW - 2.75, 0.55, 2.0, 0.62, null, { line: INK, lw: 0.9 }), TX(SW - 2.67, 0.58, 1.84, 0.22, '报号', { size: 8, color: INK, font: '宋体', ls: 1 }), TX(SW - 2.67, 0.8, 1.84, 0.34, String(pg).padStart(3, '0'), { size: 14, color: TEXT, font: 'Arial', align: 'center', valign: 'middle', ls: 1 }));
+      E.push(HL(0.75, 1.48, SW - 1.5, INK, 1.5), HL(0.75, 1.55, SW - 1.5, INK, 0.5));
+      // 电报纸带：中间一排小导孔，翻一页多打一排孔
+      const tx = 0.75; const tw = SW - 1.5; const ty = SH - 0.72; const thh = 0.46; E.push(R(tx, ty, tw, thh, TAPE, { line: 'D3C9AE', lw: 0.5 }));
+      const step = 0.14; const cols = Math.floor((tw - 0.2) / step); const done = Math.round((pg / n) * cols);
+      const d = 0.05; const rowsY = [0.06, 0.14, 0.27, 0.35]; const sy = 0.2;
+      for (let i = 0; i < cols; i++) {
+        const cx = tx + 0.1 + i * step + (step - d) / 2;
+        E.push(O(cx + 0.01, ty + sy + 0.01, d - 0.02, d - 0.02, 'C9BE9F'));
+        if (i < done) { const bits = (i * 37 + 11) % 15 || 9; rowsY.forEach((ry, k) => { if (bits & (1 << k)) E.push(O(cx - 0.01, ty + ry, d + 0.02, d + 0.02, INK)); }); }
+      }
+      return { E, body: { x: 0.75, y: 1.85, w: SW - 1.5, h: SH - 2.8 } };
+    },
+    imageFrame: (th, ib) => [R(ib.x - 0.08, ib.y - 0.08, ib.w + 0.16, ib.h + 0.16, null, { line: LINE, lw: 1 })],
+  };
+}
 /* ===== 每日新风格结束 ===== */
 
 /* ---- 网页预览：同一组图元画成 HTML ---- */
