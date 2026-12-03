@@ -6283,6 +6283,101 @@ function composeSlide(s, deck) {
     imageFrame: (th, ib) => [R(ib.x - 0.08, ib.y - 0.08, ib.w + 0.16, ib.h + 0.16, null, { line: LINE, lw: 1 })],
   };
 }
+// 2026-12-01：彩票——整页是一张彩票：左边一条存根联，用一排齿孔隔开；顶上一条细细的波纹防伪底纹，抬头是彩票名、第几期、开奖日期；中间是选号区，01 到 35 的号码球排得整整齐齐，选中的涂成实心红球；右边是倍数、金额、流水号和条形码；章节叫「第 1 注」，玩法轮换（单式、复式、胆拖），每章选的号码都不一样；内容页底下是开奖进度，翻一页摇出一个球；结尾七个球全部开出，写「祝您好运」
+{
+  const PAPER = 'FFFBF5'; const RED = 'C8372D'; const INK = '222222'; const MUTED = 'A0756F'; const PALE = 'F0CFC9'; const DESK = 'E6E2DC';
+  const PLAYS = ['单　式', '复　式', '胆　拖'];
+  const issue = () => { const d = new Date(); const doy = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000); return `${d.getFullYear()}${String(doy).padStart(3, '0')}`; };
+  const draw = (d) => `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+  const picks = (seed, k = 6) => { const out = []; let v = seed * 7 + 3; while (out.length < k) { v = (v * 17 + 11) % 35; const n = v + 1; if (!out.includes(n)) out.push(n); } return out.sort((a, b) => a - b); };
+  const ball = (x, y, d, n, on) => on
+    ? [O(x, y, d, d, RED), TX(x, y, d, d, String(n).padStart(2, '0'), { size: d * 72 * 0.42, bold: true, color: 'FFFFFF', font: 'Arial', align: 'center', valign: 'middle', ls: 1 })]
+    : [O(x, y, d, d, null, { line: RED, lw: 0.6 }), TX(x, y, d, d, String(n).padStart(2, '0'), { size: d * 72 * 0.38, color: RED, font: 'Arial', align: 'center', valign: 'middle', ls: 1 })];
+  const label = (x, y, w, h, t, size = 10, o = {}) => TX(x, y, w, h, t, { size, color: RED, font: '黑体', valign: 'middle', ls: 1, ...o });
+  // 细波纹防伪底纹
+  const waves = (x, y, w, rows = 3) => { const E = []; const step = 0.18; for (let r = 0; r < rows; r++) for (let a = 0; a + step <= w; a += step) { const k = Math.round(a / step); const y1 = y + r * 0.09 + (k % 2 ? 0.05 : 0); const y2 = y + r * 0.09 + (k % 2 ? 0 : 0.05); E.push(LN(x + a, y1, x + a + step, y2, PALE, 0.6)); } return E; };
+  const barcode = (x, y, w, h) => { const E = []; const pat = [1, 2, 1, 1, 3, 1, 2, 2, 1, 1, 1, 3, 2, 1, 1, 2, 3, 1]; const u = w / 110; let a = 0; let i = 0; while (a < w - u * 3) { const bw = pat[i % pat.length] * u; E.push(R(x + a, y, bw, h, INK)); a += bw + pat[(i * 5 + 2) % pat.length] * u; i += 1; } return E; };
+  // 彩票底纸：存根联 + 齿孔 + 抬头
+  const ticket = (x, y, w, h, o) => {
+    const E = [R(x + 0.05, y + 0.07, w, h, 'CFC9C1'), R(x, y, w, h, PAPER, { line: PALE, lw: 0.75 })];
+    const sw = 1.5; const px = x + sw;
+    for (let a = 0.2; a < h - 0.15; a += 0.22) E.push(O(px - 0.045, y + a, 0.09, 0.09, DESK));
+    E.push(TX(x + 0.1, y + 0.4, sw - 0.2, 0.3, '存　根', { size: 11, bold: true, color: RED, font: '黑体', align: 'center', cs: 4, ls: 1 }), TX(x + 0.1, y + 0.8, sw - 0.2, 0.25, `第 ${issue()} 期`, { size: 8, color: MUTED, font: '黑体', align: 'center', ls: 1 }), TX(x + 0.1, y + 1.1, sw - 0.2, 0.25, o.serial || '00 0001', { size: 9, color: INK, font: 'Arial', align: 'center', ls: 1 }));
+    const fx = px + 0.35; const fw = x + w - 0.35 - fx;
+    E.push(...waves(fx, y + 0.22, fw));
+    E.push(TX(fx, y + 0.52, fw, o.headH || 0.9, o.head, { size: fitPt(o.head, fw, o.headH || 0.9, o.headMax || 30, 13, 1.15), bold: true, color: INK, font: '黑体', align: 'center', valign: 'middle', ls: 1.15 }));
+    const iy = y + 0.52 + (o.headH || 0.9) + 0.05;
+    E.push(label(fx, iy, fw / 2, 0.32, `第 ${issue()} 期　${o.play || PLAYS[0]}`, 10), label(fx + fw / 2, iy, fw / 2, 0.32, `开奖日期　${draw(new Date())}`, 10, { align: 'right' }), HL(fx, iy + 0.4, fw, RED, 1), HL(fx, iy + 0.46, fw, RED, 0.4));
+    return { E, area: { x: fx, y: iy + 0.6, w: fw, h: y + h - 0.3 - (iy + 0.6) } };
+  };
+  // 右边：倍数、金额、流水号、条形码
+  const info = (x, y, w, h, o) => {
+    const E = [];
+    [['倍　数', o.times || '1'], ['金　额', o.money || '2 元'], ['销售站', o.shop || '0001']].forEach(([k, v], i) => { const yy = y + i * 0.42; E.push(label(x, yy, 0.9, 0.36, k, 10), TX(x + 0.9, yy, w - 0.9, 0.36, v, { size: fitPt(v, w - 0.9, 0.36, 12, 7, 1), color: INK, font: '黑体', align: 'right', valign: 'middle', ls: 1 }), HL(x + 0.9, yy + 0.38, w - 0.9, PALE, 0.5)); });
+    E.push(...barcode(x, y + h - 0.75, w, 0.45), TX(x, y + h - 0.28, w, 0.25, o.serial || '00 0001 2026 0001', { size: 8, color: INK, font: 'Arial', align: 'center', cs: 1, ls: 1 }));
+    return E;
+  };
+  THEMES.d20261201 = {
+    name: '彩票', daily: '2026-12-01',
+    main: RED, soft: 'FBEDEA', accent: RED, bg: PAPER, text: INK, muted: MUTED, line: PALE, head: '黑体', body: '微软雅黑', marker: 'square', card: 'rule',
+    cover(th, s, deck) {
+      const title = s.title || deck.title || '';
+      const E = [R(0, 0, SW, SH, DESK)];
+      const t = ticket(0.4, 0.3, SW - 0.8, SH - 0.6, { head: title, headH: 1.3, headMax: 36, play: PLAYS[0] });
+      E.push(...t.E); const a = t.area;
+      // 选号区：01–35
+      const cols = 7; const rows = 5; const gw = a.w * 0.62; const d = Math.min(gw / cols * 0.78, (a.h - 0.45) / rows * 0.82); const cw = gw / cols; const rh = (a.h - 0.45) / rows;
+      const pk = picks(1);
+      E.push(label(a.x, a.y, gw, 0.34, '选　号　区', 10, { cs: 2 }));
+      for (let i = 0; i < 35; i++) { const n = i + 1; E.push(...ball(a.x + (i % cols) * cw + (cw - d) / 2, a.y + 0.45 + Math.floor(i / cols) * rh + (rh - d) / 2, d, n, pk.includes(n))); }
+      const ix = a.x + gw + 0.45; const iw = a.x + a.w - ix;
+      E.push(VL(ix - 0.22, a.y, a.h, PALE, 0.6), ...info(ix, a.y + 0.05, iw, a.h - 0.05, { shop: s.foot || '0001' }));
+      if (s.sub) E.push(TX(ix, a.y + 1.45, iw, a.h - 2.35, s.sub, { size: fitPt(s.sub, iw, a.h - 2.35, 15, 8, 1.3), color: INK, font: '黑体', valign: 'middle', ls: 1.3 }));
+      return E;
+    },
+    section(th, s, deck, no) {
+      const tt = s.title || '';
+      const E = [R(0, 0, SW, SH, DESK)];
+      const t = ticket(0.9, 0.3, SW - 1.8, SH - 0.6, { head: deck.title || '彩　票', headH: 0.6, headMax: 20, play: PLAYS[(no - 1) % 3], serial: `00 ${String(no).padStart(4, '0')}` });
+      E.push(...t.E); const a = t.area;
+      E.push(label(a.x, a.y, 3, 0.4, `第 ${no} 注`, 14, { bold: true, cs: 2 }));
+      const th2 = a.h - 1.9;
+      E.push(TX(a.x, a.y + 0.45, a.w, th2 * (s.sub ? 0.72 : 1), tt, { size: fitPt(tt, a.w, th2 * (s.sub ? 0.72 : 1), 44, 20, 1.15), bold: true, color: INK, font: '黑体', valign: 'middle', ls: 1.15 }));
+      if (s.sub) E.push(TX(a.x, a.y + 0.45 + th2 * 0.72, a.w, th2 * 0.28, s.sub, { size: fitPt(s.sub, a.w, th2 * 0.28, 18, 9, 1.25), color: MUTED, font: '黑体', ls: 1.25 }));
+      const pk = picks(no); const d = 0.85; const gap = 0.3; const by = a.y + a.h - 1.15;
+      E.push(HL(a.x, by - 0.2, a.w, PALE, 0.6));
+      pk.forEach((n, i) => E.push(...ball(a.x + i * (d + gap), by, d, n, true)));
+      E.push(label(a.x + 6 * (d + gap) + 0.2, by, a.x + a.w - (a.x + 6 * (d + gap) + 0.2), d, `× ${no} 倍`, 14, { align: 'right' }));
+      return E;
+    },
+    end(th, s, deck) {
+      const tt = s.title || '谢谢！';
+      const E = [R(0, 0, SW, SH, DESK)];
+      const t = ticket(0.9, 0.3, SW - 1.8, SH - 0.6, { head: deck.title || '彩　票', headH: 0.6, headMax: 20, serial: '00 9999' });
+      E.push(...t.E); const a = t.area;
+      E.push(TX(a.x, a.y, a.w, a.h - 2.2, tt, { size: fitPt(tt, a.w, a.h - 2.2, 56, 24, 1.15), bold: true, color: INK, font: '黑体', align: 'center', valign: 'middle', ls: 1.15 }));
+      E.push(label(a.x, a.y + a.h - 2.15, a.w, 0.4, '开　奖　号　码', 11, { align: 'center', cs: 2 }));
+      const pk = [...picks(7), 7]; const d = 0.8; const gap = 0.28; const tw = pk.length * d + (pk.length - 1) * gap; const sx = a.x + (a.w - tw) / 2;
+      pk.forEach((n, i) => E.push(...ball(sx + i * (d + gap), a.y + a.h - 1.65, d, n, true)));
+      E.push(TX(a.x, a.y + a.h - 0.7, a.w, 0.5, s.sub || '祝　您　好　运', { size: fitPt(s.sub || '祝　您　好　运', a.w, 0.5, 18, 9, 1), bold: true, color: RED, font: '黑体', align: 'center', valign: 'middle', cs: 4, ls: 1 }));
+      return E;
+    },
+    frame(th, s, deck, pg) {
+      const t = s.title || '';
+      const n = Math.max(1, (deck.slides || []).length);
+      const E = [R(0, 0, SW, SH, PAPER), ...waves(0.75, 0.2, SW - 1.5, 2)];
+      E.push(TX(0.75, 0.45, SW - 3.6, 0.9, t, { size: fitPt(t, SW - 3.6, 0.9, 28, 16, 1.1), bold: true, color: INK, font: th.head, valign: 'middle', ls: 1.1 }));
+      E.push(label(SW - 2.7, 0.55, 1.95, 0.3, `第 ${issue()} 期`, 9, { align: 'right' }), label(SW - 2.7, 0.85, 1.95, 0.4, `第 ${pg} 注`, 14, { align: 'right', bold: true }));
+      E.push(HL(0.75, 1.48, SW - 1.5, RED, 1), HL(0.75, 1.54, SW - 1.5, RED, 0.4));
+      // 开奖进度：翻一页摇出一个球
+      const k = 7; const done = Math.round((pg / n) * k); const pk = [...picks(7), 7]; const d = 0.42; const gap = 0.16;
+      E.push(label(0.75, SH - 0.74, 1.3, 0.42, '开奖进度', 9));
+      for (let i = 0; i < k; i++) E.push(...ball(2.0 + i * (d + gap), SH - 0.74, d, i < done ? pk[i] : i + 1, i < done));
+      return { E, body: { x: 0.75, y: 1.8, w: SW - 1.5, h: SH - 2.75 } };
+    },
+    imageFrame: (th, ib) => [R(ib.x - 0.08, ib.y - 0.08, ib.w + 0.16, ib.h + 0.16, null, { line: PALE, lw: 1 })],
+  };
+}
 /* ===== 每日新风格结束 ===== */
 
 /* ---- 网页预览：同一组图元画成 HTML ---- */
