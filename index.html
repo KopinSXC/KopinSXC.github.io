@@ -6196,6 +6196,93 @@ function composeSlide(s, deck) {
     imageFrame: (th, ib) => [R(ib.x - 0.08, ib.y - 0.08, ib.w + 0.16, ib.h + 0.16, null, { line: LINE, lw: 1 })],
   };
 }
+// 2026-11-30：购物小票——整页就是收银机打出来的一长条热敏小票：上下两头是撕开的锯齿边，抬头是店名，下面「欢迎光临」、流水号、收银员、时间，一行行虚线分隔；标题就是店名或商品名，章节叫「第 1 项」，每章换一种付款方式；内容页顶上是流水号，底下一条条形码随页数一截截打印出来；红色只用来盖「已付款」章；结尾「谢谢惠顾　欢迎再次光临」
+{
+  const DESK = 'E4E2DD'; const PAPER = 'FCFBF7'; const INK = '2B2B2B'; const RED = 'C23B30'; const MUTED = '858179'; const LINE = 'CFCBC2';
+  const PAYS = ['现　金', '刷　卡', '扫　码'];
+  const now = () => { const d = new Date(); const p = (v) => String(v).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}　${p(d.getHours())}:${p(d.getMinutes())}`; };
+  const dash = (x, y, w, c = MUTED) => { const E = []; for (let a = 0; a + 0.07 <= w + 0.001; a += 0.13) E.push(HL(x + a, y, 0.07, c, 0.75)); return E; };
+  const stamp = (x, y, w, h, t, size) => [R(x, y, w, h, null, { line: RED, lw: 2.25, r: 0.06 }), R(x + 0.07, y + 0.07, w - 0.14, h - 0.14, null, { line: RED, lw: 0.6, r: 0.04 }), TX(x, y, w, h, t, { size, bold: true, color: RED, font: '黑体', align: 'center', valign: 'middle', cs: 4, ls: 1 })];
+  // 条形码：printed 是已经打印出来的比例
+  const barcode = (x, y, w, h, printed = 1, digits = '6 901234 567892') => {
+    const E = []; const pat = [1, 2, 1, 1, 3, 1, 2, 2, 1, 1, 1, 3, 2, 1, 1, 2, 3, 1, 1, 2]; const unit = w / 120; let a = 0; let i = 0;
+    while (a < w - unit * 3) { const bw = pat[i % pat.length] * unit; const gw = pat[(i * 7 + 3) % pat.length] * unit; if (i % 2 === 0 || true) E.push(R(x + a, y, bw, h, a / w < printed ? INK : 'E3E0D8')); a += bw + gw; i += 1; }
+    E.push(TX(x, y + h + 0.02, w, 0.24, digits, { size: 9, color: printed >= 1 ? INK : MUTED, font: 'Arial', align: 'center', cs: 2, ls: 1 }));
+    return E;
+  };
+  // 一张小票：上下锯齿边
+  const receipt = (x, y, w, h, o) => {
+    const E = [R(x + 0.06, y + 0.06, w, h, 'D3D0C9'), R(x, y, w, h, PAPER)];
+    const t = 0.16; const k = Math.floor(w / t); const tt = w / k;
+    for (let i = 0; i <= k; i++) E.push(DIA(x + i * tt - tt / 2, y - tt / 2, tt, tt, DESK), DIA(x + i * tt - tt / 2, y + h - tt / 2, tt, tt, DESK));
+    const fx = x + 0.35; const fw = w - 0.7; let yy = y + 0.35;
+    const sh = o.storeH || 1.1;
+    E.push(TX(fx, yy, fw, sh, o.store, { size: fitPt(o.store, fw, sh, o.storeMax || 30, 13, 1.15), bold: true, color: INK, font: '黑体', align: 'center', valign: 'middle', ls: 1.15 }));
+    yy += sh + 0.05; E.push(TX(fx, yy, fw, 0.3, o.hello || '欢　迎　光　临', { size: 11, color: INK, font: '黑体', align: 'center', valign: 'middle', cs: 4, ls: 1 }));
+    yy += 0.42; E.push(...dash(fx, yy, fw));
+    yy += 0.1; [['流水号', o.no || '0001'], ['收银员', o.cashier || '01'], ['时　间', now()]].forEach(([kk, v]) => { E.push(TX(fx, yy, 1.0, 0.28, kk, { size: 10, color: INK, font: '黑体', valign: 'middle', ls: 1 }), TX(fx + 1.0, yy, fw - 1.0, 0.28, v, { size: fitPt(v, fw - 1.0, 0.28, 10, 7, 1), color: INK, font: 'Arial', align: 'right', valign: 'middle', ls: 1 })); yy += 0.28; });
+    yy += 0.08; E.push(...dash(fx, yy, fw));
+    // 底部：合计、付款方式、条形码
+    const by = y + h - 1.55; E.push(...dash(fx, by, fw));
+    E.push(TX(fx, by + 0.1, 1.4, 0.36, '合　计', { size: 13, bold: true, color: INK, font: '黑体', valign: 'middle', ls: 1 }), TX(fx + 1.4, by + 0.1, fw - 1.4, 0.36, o.total || '1 项', { size: 13, bold: true, color: INK, font: '黑体', align: 'right', valign: 'middle', ls: 1 }));
+    E.push(TX(fx, by + 0.46, 1.4, 0.28, '付款方式', { size: 10, color: INK, font: '黑体', valign: 'middle', ls: 1 }), TX(fx + 1.4, by + 0.46, fw - 1.4, 0.28, PAYS[(o.pay || 0) % 3], { size: 10, color: INK, font: '黑体', align: 'right', valign: 'middle', ls: 1 }));
+    const bw = Math.min(2.6, fw); E.push(...barcode(fx + (fw - bw) / 2, by + 0.85, bw, 0.4));
+    return { E, area: { x: fx, y: yy + 0.15, w: fw, h: by - 0.15 - (yy + 0.15) } };
+  };
+  // 商品行：名称在左、数量在右，下面一行小字
+  const item = (a, name, qty, note, maxPt) => {
+    const E = []; const nh = Math.min(a.h - (note ? 0.45 : 0), 2.2);
+    E.push(TX(a.x, a.y, a.w - 0.9, nh, name, { size: fitPt(name, a.w - 0.9, nh, maxPt, 12, 1.2), bold: true, color: INK, font: '黑体', valign: 'middle', ls: 1.2 }), TX(a.x + a.w - 0.9, a.y, 0.9, nh, qty, { size: 14, color: INK, font: 'Arial', align: 'right', valign: 'middle', ls: 1 }));
+    if (note) E.push(TX(a.x, a.y + nh + 0.05, a.w, Math.max(0.3, a.h - nh - 0.05), note, { size: fitPt(note, a.w, Math.max(0.3, a.h - nh - 0.05), 11, 7, 1.25), color: MUTED, font: '微软雅黑', ls: 1.25 }));
+    return E;
+  };
+  THEMES.d20261130 = {
+    name: '购物小票', daily: '2026-11-30',
+    main: INK, soft: 'F1EFEA', accent: INK, bg: PAPER, text: INK, muted: MUTED, line: LINE, head: '黑体', body: '微软雅黑', marker: 'square', card: 'rule',
+    cover(th, s, deck) {
+      const title = s.title || deck.title || '';
+      const E = [R(0, 0, SW, SH, DESK)];
+      const w = 6.6; const x = (SW - w) / 2;
+      const r = receipt(x, 0.2, w, SH - 0.4, { store: title, storeH: 1.9, storeMax: 40, cashier: s.foot || '01', total: '1 项' });
+      E.push(...r.E, ...item({ x: r.area.x, y: r.area.y, w: r.area.w, h: Math.min(0.9, r.area.h) }, s.sub || '活动方案', '×1', '', 15));
+      E.push(...stamp(x + w - 2.3, r.area.y + r.area.h - 0.62, 1.9, 0.58, '已付款', 18));
+      return E;
+    },
+    section(th, s, deck, no) {
+      const t = s.title || '';
+      const E = [R(0, 0, SW, SH, DESK)];
+      const w = 6.4; const x = (SW - w) / 2;
+      const r = receipt(x, 0.2, w, SH - 0.4, { store: deck.title || '小　票', storeH: 0.7, storeMax: 20, no: String(no).padStart(4, '0'), total: `第 ${no} 项`, pay: no - 1 });
+      E.push(...r.E, TX(r.area.x, r.area.y, r.area.w, 0.3, `第 ${no} 项`, { size: 11, color: MUTED, font: '黑体', ls: 1 }));
+      E.push(...item({ x: r.area.x, y: r.area.y + 0.35, w: r.area.w, h: r.area.h - 0.35 }, t, `×${no}`, s.sub || '', 36));
+      return E;
+    },
+    end(th, s, deck) {
+      const t = s.title || '谢谢！';
+      const E = [R(0, 0, SW, SH, DESK)];
+      const w = 6.4; const x = (SW - w) / 2;
+      const r = receipt(x, 0.2, w, SH - 0.4, { store: deck.title || '小　票', storeH: 0.7, storeMax: 20, no: '9999', hello: '谢　谢　惠　顾', total: '全部结清', pay: 2 });
+      const a2 = r.area; const sub = s.sub || '欢迎再次光临';
+      E.push(...r.E, TX(a2.x, a2.y, a2.w, a2.h - 1.35, t, { size: fitPt(t, a2.w, a2.h - 1.35, 48, 20, 1.15), bold: true, color: INK, font: '黑体', align: 'center', valign: 'middle', ls: 1.15 }));
+      E.push(TX(a2.x, a2.y + a2.h - 1.3, a2.w, 0.4, sub, { size: fitPt(sub, a2.w, 0.4, 13, 8, 1), color: MUTED, font: '黑体', align: 'center', valign: 'middle', cs: 2, ls: 1 }));
+      E.push(...stamp(x + (w - 1.9) / 2, a2.y + a2.h - 0.72, 1.9, 0.58, '已付款', 18));
+      return E;
+    },
+    frame(th, s, deck, pg) {
+      const t = s.title || '';
+      const n = Math.max(1, (deck.slides || []).length);
+      const E = [R(0, 0, SW, SH, PAPER)];
+      E.push(TX(0.75, 0.4, SW - 4.0, 0.95, t, { size: fitPt(t, SW - 4.0, 0.95, 28, 16, 1.1), bold: true, color: INK, font: th.head, valign: 'middle', ls: 1.1 }));
+      E.push(TX(SW - 3.2, 0.5, 2.45, 0.3, '流水号', { size: 9, color: MUTED, font: '黑体', align: 'right', ls: 1 }), TX(SW - 3.2, 0.78, 2.45, 0.45, String(pg).padStart(4, '0'), { size: 18, bold: true, color: INK, font: 'Arial', align: 'right', valign: 'middle', cs: 2, ls: 1 }));
+      E.push(...dash(0.75, 1.45, SW - 1.5, INK), ...dash(0.75, 1.53, SW - 1.5, INK));
+      E.push(...dash(0.75, SH - 0.95, SW - 1.5));
+      E.push(TX(0.75, SH - 0.8, 4, 0.4, `第 ${pg} 项　共 ${n} 项`, { size: 10, color: MUTED, font: '黑体', valign: 'middle', ls: 1 }));
+      E.push(...barcode(SW - 3.35, SH - 0.82, 2.6, 0.36, pg / n));
+      return { E, body: { x: 0.75, y: 1.85, w: SW - 1.5, h: SH - 2.95 } };
+    },
+    imageFrame: (th, ib) => [R(ib.x - 0.08, ib.y - 0.08, ib.w + 0.16, ib.h + 0.16, null, { line: LINE, lw: 1 })],
+  };
+}
 /* ===== 每日新风格结束 ===== */
 
 /* ---- 网页预览：同一组图元画成 HTML ---- */
