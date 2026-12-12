@@ -6494,6 +6494,344 @@ function composeSlide(s, deck) {
     imageFrame: (th, ib) => [],
   };
 }
+// 2026-12-07：航海信号旗——国际信号旗的大色块（红、蓝、黄、白），平涂、硬边，像包豪斯那样直接拿旗子做构成。封面右边一根升旗绳，三面大旗挂在上面，上下出血；章节整页左半是一面巨大的旗，每章换一面，叫「第 1 面旗」；内容页右边一根绳，页数越往后升起的小旗越多；结尾换深蓝底，一串彩旗斜着挂满整页，叫「满旗」
+{
+  const SEA = 'E3E6E5'; const RED = 'C42F2A'; const BLUE = '1E3D86'; const YEL = 'EDBE2E'; const WHT = 'F8F7F2'; const BLK = '1B1C1F';
+  const INK = '1B2233'; const MUTED = '6C7480'; const NAVY = '15213D'; const ROPE = '8C8F93';
+  // 一面信号旗：code 是字母，在 (x, y) 画 w×h
+  const flag = (c, x, y, w, h) => {
+    const E = []; const r = (a, b, ww, hh, f) => E.push(R(x + a * w, y + b * h, ww * w + 0.005, hh * h + 0.005, f));
+    switch (c) {
+      case 'C': [BLUE, WHT, RED, WHT, BLUE].forEach((f, i) => r(0, i / 5, 1, 1 / 5, f)); break;
+      case 'D': [YEL, BLUE, YEL].forEach((f, i) => r(0, i / 3, 1, 1 / 3, f)); break;
+      case 'E': r(0, 0, 1, 0.5, BLUE); r(0, 0.5, 1, 0.5, RED); break;
+      case 'H': r(0, 0, 0.5, 1, WHT); r(0.5, 0, 0.5, 1, RED); break;
+      case 'J': [BLUE, WHT, BLUE].forEach((f, i) => r(0, i / 3, 1, 1 / 3, f)); break;
+      case 'K': r(0, 0, 0.5, 1, YEL); r(0.5, 0, 0.5, 1, BLUE); break;
+      case 'N': for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) r(i / 4, j / 4, 1 / 4, 1 / 4, (i + j) % 2 ? WHT : BLUE); break;
+      case 'P': r(0, 0, 1, 1, BLUE); r(1 / 3, 1 / 3, 1 / 3, 1 / 3, WHT); break;
+      case 'S': r(0, 0, 1, 1, WHT); r(1 / 3, 1 / 3, 1 / 3, 1 / 3, BLUE); break;
+      case 'T': [RED, WHT, BLUE].forEach((f, i) => r(i / 3, 0, 1 / 3, 1, f)); break;
+      case 'U': r(0, 0, 0.5, 0.5, RED); r(0.5, 0, 0.5, 0.5, WHT); r(0, 0.5, 0.5, 0.5, WHT); r(0.5, 0.5, 0.5, 0.5, RED); break;
+      case 'W': r(0, 0, 1, 1, BLUE); r(1 / 6, 1 / 6, 2 / 3, 2 / 3, WHT); r(1 / 3, 1 / 3, 1 / 3, 1 / 3, RED); break;
+      case 'X': r(0, 0, 1, 1, WHT); r(0.4, 0, 0.2, 1, BLUE); r(0, 0.4, 1, 0.2, BLUE); break;
+      case 'F': r(0, 0, 1, 1, WHT); E.push(DIA(x, y, w, h, RED)); break;
+      case 'O': r(0, 0, 1, 1, YEL); E.push(TRI(x, y, w, h, RED, { flipH: true })); break;
+      default: r(0, 0, 1, 1, YEL);
+    }
+    return E;
+  };
+  const SEC = ['K', 'C', 'N', 'T', 'W', 'D', 'U', 'J'];
+  const LINE = ['C', 'K', 'N', 'O', 'S', 'E', 'T', 'F', 'U', 'D', 'W', 'H', 'P', 'J'];
+  THEMES.d20261207 = {
+    name: '航海信号旗', daily: '2026-12-07',
+    main: BLUE, soft: 'DDE2EA', accent: RED, bg: SEA, text: INK, muted: MUTED, line: 'C8CDD2', head: '黑体', body: '微软雅黑', marker: 'square', card: 'rule',
+    cover(th, s, deck) {
+      const title = s.title || deck.title || ''; const fw = 4.7; const fh = 3.15; const rx = SW - 0.55; const fx = rx - fw;
+      const E = [R(0, 0, SW, SH, SEA), VL(rx + 0.03, 0, SH, ROPE, 1.5)];
+      [['N', -1.35], ['K', 2.0], ['C', 5.35]].forEach(([c, y]) => E.push(...flag(c, fx, y, fw, fh)));
+      E.push(R(0.85, 0.85, 0.32, 0.22, RED), R(1.17, 0.85, 0.32, 0.22, WHT), TX(1.7, 0.78, 4, 0.36, '启　航', { size: 13, color: MUTED, font: '黑体', cs: 4, ls: 1 }));
+      E.push(TX(0.85, 1.45, 6.4, 2.8, title, { size: fitPt(title, 6.4, 2.8, 46, 22, 1.15), bold: true, color: INK, font: '黑体', valign: 'top', ls: 1.15 }));
+      if (s.sub) E.push(TX(0.85, 4.55, 5.8, 0.9, s.sub, { size: fitPt(s.sub, 5.8, 0.9, 16, 10, 1.3), color: MUTED, font: th.body, ls: 1.3 }));
+      if (s.foot) E.push(TX(0.85, 6.55, 5, 0.4, s.foot, { size: 13, color: INK, font: th.body, ls: 1 }));
+      return E;
+    },
+    section(th, s, deck, no) {
+      const t = s.title || ''; const c = SEC[(no - 1) % SEC.length];
+      const E = [R(0, 0, SW, SH, SEA), ...flag(c, -0.6, -0.5, 8.4, 8.5), VL(7.8 + 0.04, 0, SH, ROPE, 1.5)];
+      E.push(TX(8.45, 1.0, 4.3, 0.4, `第 ${no} 面旗`, { size: 14, color: MUTED, font: '黑体', cs: 3, ls: 1 }), R(8.45, 1.55, 0.55, 0.08, RED));
+      E.push(TX(8.45, 1.85, 4.3, 3.0, t, { size: fitPt(t, 4.3, 3.0, 40, 18, 1.15), bold: true, color: INK, font: '黑体', valign: 'top', ls: 1.15 }));
+      if (s.sub) E.push(TX(8.45, 5.0, 4.2, 1.0, s.sub, { size: fitPt(s.sub, 4.2, 1.0, 15, 9, 1.3), color: MUTED, font: th.body, ls: 1.3 }));
+      E.push(TX(8.45, 6.6, 2, 0.4, pad2(no), { size: 14, bold: true, color: BLUE, font: '黑体', ls: 1 }));
+      return E;
+    },
+    end(th, s, deck) {
+      const t = s.title || '谢谢！'; const E = [R(0, 0, SW, SH, NAVY)];
+      const x1 = -0.4; const y1 = 0.35; const x2 = SW + 0.4; const y2 = 3.4; E.push(LN(x1, y1, x2, y2, '9AA3B5', 1.25));
+      const fw = 0.95; const fh = 0.68;
+      for (let i = 0; i < 12; i++) { const x = 0.15 + i * 1.12; const y = y1 + (y2 - y1) * ((x + fw / 2 - x1) / (x2 - x1)); E.push(...flag(LINE[i % LINE.length], x, y, fw, fh)); }
+      E.push(TX(0.85, 4.3, 7.5, 1.6, t, { size: fitPt(t, 7.5, 1.6, 64, 26, 1.1), bold: true, color: WHT, font: '黑体', valign: 'bottom', ls: 1.1 }));
+      E.push(R(0.85, 6.15, 0.55, 0.08, RED), TX(1.6, 5.98, 4, 0.45, '满旗　一路顺风', { size: 16, color: 'C9CFDA', font: '宋体', cs: 3, ls: 1 }));
+      if (s.sub) E.push(TX(8.6, 5.9, 3.9, 0.6, s.sub, { size: fitPt(s.sub, 3.9, 0.6, 13, 9, 1.25), color: '9AA3B5', font: th.body, align: 'right', ls: 1.25 }));
+      return E;
+    },
+    frame(th, s, deck, pg) {
+      const t = s.title || ''; const n = Math.max(1, (deck.slides || []).length); const k = 8;
+      const up = Math.max(1, Math.min(k, Math.ceil((pg / n) * k)));
+      const rx = SW - 0.42; const fw = 0.5; const fh = 0.34;
+      const E = [R(0, 0, SW, SH, SEA), VL(rx, 0, SH, ROPE, 1)];
+      for (let i = 0; i < up; i++) E.push(...flag(LINE[(i + 1) % LINE.length], rx - fw, 0.3 + i * (fh + 0.1), fw, fh));
+      E.push(R(0.75, 0.66, 0.24, 0.17, RED), R(0.99, 0.66, 0.24, 0.17, WHT));
+      E.push(TX(1.45, 0.45, SW - 4.1, 0.95, t, { size: fitPt(t, SW - 4.1, 0.95, 28, 16, 1.1), bold: true, color: INK, font: th.head, valign: 'middle', ls: 1.1 }));
+      E.push(TX(SW - 2.6, 0.62, 1.5, 0.5, pad2(pg), { size: 13, bold: true, color: BLUE, font: '黑体', align: 'right', valign: 'middle', ls: 1 }));
+      E.push(HL(0.75, 1.5, SW - 2.0, 'C8CDD2', 0.75));
+      return { E, body: { x: 0.75, y: 1.85, w: SW - 2.0, h: SH - 2.6 } };
+    },
+    imageFrame: (th, ib) => [],
+  };
+}
+// 2026-12-08：冰山——一条海平面把页面切成上下两半，水上只露出小小的冰尖，水下是巨大的多棱冰块，一直沉到页面外。冰面用一亮一暗两种蓝做出棱面。封面叫「冰山一角」；章节整页沉进深海，叫「水下 10 米」，越往后潜得越深、水面越往上退；内容页底部一条海，小冰山随页数从左漂到右；结尾回到水面，写「露出水面的，只是一角」
+{
+  const SKY = 'EEF2F3'; const SEA = '1C3447'; const DEEP = '142838'; const ICE = 'FFFFFF'; const ICE2 = 'C9DCE5'; const UW1 = '4B7690'; const UW2 = '36607A';
+  const INK = '1A2B38'; const MUTED = '6F808B'; const PALE = 'A9C2CF';
+  // 尖朝上的冰峰：顶点 (cx, top)，左宽 l 右宽 r，底在 base；左面亮、右面暗
+  const peak = (cx, top, l, r, base, a = ICE, b = ICE2) => [TRI(cx - l, top, l, base - top, a, { flipH: true }), TRI(cx, top, r, base - top, b)];
+  // 尖朝下的水下冰：顶边在 wl，尖在 (cx, bot)
+  const root = (cx, bot, l, r, wl, a = UW1, b = UW2) => [TRI(cx - l, wl, l, bot - wl, a, { flipH: true, flipV: true }), TRI(cx, wl, r, bot - wl, b, { flipV: true })];
+  // 一整座冰山：水线 wl，中心 cx，大小 k
+  const berg = (cx, wl, k) => [
+    ...root(cx - 0.3 * k, wl + 5.2 * k, 1.9 * k, 2.6 * k, wl), ...root(cx + 1.2 * k, wl + 3.6 * k, 1.4 * k, 1.3 * k, wl),
+    ...peak(cx - 0.35 * k, wl - 1.05 * k, 0.75 * k, 0.95 * k, wl + 0.01), ...peak(cx + 0.55 * k, wl - 0.62 * k, 0.5 * k, 0.7 * k, wl + 0.01),
+  ];
+  THEMES.d20261208 = {
+    name: '冰山', daily: '2026-12-08',
+    main: SEA, soft: 'DCE6EB', accent: SEA, bg: SKY, text: INK, muted: MUTED, line: 'CCD8DE', head: '黑体', body: '微软雅黑', marker: 'square', card: 'rule',
+    headFill: SEA, headText: 'FFFFFF',
+    cover(th, s, deck) {
+      const title = s.title || deck.title || ''; const wl = 3.2;
+      const E = [R(0, 0, SW, wl, SKY), R(0, wl, SW, SH - wl, SEA), ...berg(9.6, wl, 1.35), HL(0, wl, SW, PALE, 0.75)];
+      E.push(TX(0.85, 0.55, 5, 0.35, '冰山一角', { size: 13, color: MUTED, font: '黑体', cs: 4, ls: 1 }));
+      E.push(TX(0.85, 0.95, 6.6, 2.0, title, { size: fitPt(title, 6.6, 2.0, 42, 20, 1.12), bold: true, color: INK, font: '黑体', valign: 'bottom', ls: 1.12 }));
+      if (s.sub) E.push(TX(0.85, wl + 0.45, 5.2, 0.9, s.sub, { size: fitPt(s.sub, 5.2, 0.9, 16, 10, 1.3), color: PALE, font: th.body, ls: 1.3 }));
+      if (s.foot) E.push(TX(0.85, 6.6, 4.5, 0.4, s.foot, { size: 13, color: PALE, font: th.body, ls: 1 }));
+      return E;
+    },
+    section(th, s, deck, no) {
+      const t = s.title || ''; const wl = Math.max(0.35, 1.55 - (no - 1) * 0.3);
+      const E = [R(0, 0, SW, wl, SKY), R(0, wl, SW, SH - wl, DEEP), ...berg(3.3, wl, 1.55), HL(0, wl, SW, PALE, 0.75)];
+      E.push(TX(7.2, 2.0, 5.3, 0.4, `水下 ${no}0 米`, { size: 14, color: PALE, font: '黑体', cs: 3, ls: 1 }), HL(7.2, 2.6, 0.6, 'FFFFFF', 2));
+      E.push(TX(7.2, 2.85, 5.3, 2.4, t, { size: fitPt(t, 5.3, 2.4, 40, 18, 1.15), bold: true, color: 'FFFFFF', font: '黑体', valign: 'top', ls: 1.15 }));
+      if (s.sub) E.push(TX(7.2, 5.4, 5.0, 0.9, s.sub, { size: fitPt(s.sub, 5.0, 0.9, 15, 9, 1.3), color: PALE, font: th.body, ls: 1.3 }));
+      return E;
+    },
+    end(th, s, deck) {
+      const t = s.title || '谢谢！'; const wl = 5.9;
+      const E = [R(0, 0, SW, wl, SKY), R(0, wl, SW, SH - wl, SEA)];
+      E.push(...peak(9.4, 1.6, 2.4, 3.1, wl + 0.01), ...peak(11.6, 3.3, 1.3, 1.9, wl + 0.01), ...peak(7.6, 4.2, 0.9, 1.1, wl + 0.01), HL(0, wl, SW, PALE, 0.75));
+      E.push(TX(0.85, 1.2, 6.0, 2.2, t, { size: fitPt(t, 6.0, 2.2, 64, 26, 1.1), bold: true, color: INK, font: '黑体', valign: 'bottom', ls: 1.1 }));
+      E.push(HL(0.85, 3.7, 0.6, SEA, 2), TX(0.85, 3.9, 5.6, 0.45, '露出水面的，只是一角', { size: 16, color: MUTED, font: '宋体', cs: 2, ls: 1 }));
+      if (s.sub) E.push(TX(0.85, wl + 0.4, 6.5, 0.7, s.sub, { size: fitPt(s.sub, 6.5, 0.7, 14, 9, 1.25), color: PALE, font: th.body, ls: 1.25 }));
+      return E;
+    },
+    frame(th, s, deck, pg) {
+      const t = s.title || ''; const n = Math.max(1, (deck.slides || []).length); const wl = SH - 0.42;
+      const cx = 1.0 + (SW - 2.0) * Math.min(1, Math.max(0, (pg - 1) / Math.max(1, n - 1)));
+      const E = [R(0, 0, SW, SH, SKY), R(0, wl, SW, SH - wl, SEA), HL(0, wl, SW, PALE, 0.75)];
+      E.push(...peak(cx - 0.05, wl - 0.62, 0.45, 0.55, wl + 0.01), ...peak(cx + 0.42, wl - 0.34, 0.28, 0.38, wl + 0.01));
+      E.push(TX(0.75, 0.45, SW - 3.0, 0.95, t, { size: fitPt(t, SW - 3.0, 0.95, 28, 16, 1.1), bold: true, color: INK, font: th.head, valign: 'middle', ls: 1.1 }));
+      E.push(TX(SW - 2.4, 0.62, 1.65, 0.5, `${pg} / ${n}`, { size: 12, color: MUTED, font: '黑体', align: 'right', valign: 'middle', ls: 1 }));
+      E.push(HL(0.75, 1.48, 0.6, SEA, 2.5), HL(1.4, 1.49, SW - 2.15, 'CCD8DE', 0.75));
+      return { E, body: { x: 0.75, y: 1.85, w: SW - 1.5, h: SH - 2.6 } };
+    },
+    imageFrame: (th, ib) => [],
+  };
+}
+// 2026-12-09：卷尺——一条黄色钢卷尺横穿页面、两头出血，细刻度、黑数字；红色只用来标「量到这儿」的那条线。封面左边是灰色尺盒，尺带拉出来横过整页；章节换深色底，一条巨大的竖尺贴在左边，红线随章节往下量，叫「第 1 米」；内容页顶上一条细尺，红线随页数往右走；结尾整页就是放大的尺带，写「刚刚好」
+{
+  const WALL = 'E5E5E1'; const YEL = 'F0C419'; const EDGE = 'C79F0A'; const BLK = '1E1E1E'; const RED = 'D2302A'; const CASE = '4A4D52'; const CASE2 = '6A6E74';
+  const DARK = '26272A'; const INK = '1E1E1E'; const MUTED = '74746E';
+  const inPage = (x, w) => x >= 0.02 && x + w <= SW - 0.02;
+  // 横尺：x0..x1，顶 y，高 h，每厘米 u 英寸，从 n0 厘米开始；fs 是数字字号
+  const tapeH = (x0, x1, y, h, u, n0, fs) => {
+    const E = [R(x0, y, x1 - x0, h, YEL), HL(x0, y, x1 - x0, EDGE, 0.75), HL(x0, y + h, x1 - x0, EDGE, 0.75)];
+    for (let k = 0; ; k++) {
+      const x = x0 + (k * u) / 2; if (x > x1) break; const cm = n0 + k / 2;
+      if (k % 2) { E.push(VL(x, y, h * 0.16, BLK, 0.5)); continue; }
+      E.push(VL(x, y, cm % 5 === 0 ? h * 0.42 : h * 0.26, BLK, cm % 5 === 0 ? 1.25 : 0.75));
+      const bw = u * 0.9; if (fs && inPage(x - bw / 2, bw)) E.push(TX(x - bw / 2, y + h * 0.48, bw, h * 0.42, String(cm), { size: fs, bold: cm % 10 === 0, color: BLK, font: '黑体', align: 'center', valign: 'middle', ls: 1 }));
+    }
+    return E;
+  };
+  // 竖尺：左边 x，宽 w，y0..y1
+  const tapeV = (x, y0, y1, w, u, n0, fs) => {
+    const E = [R(x, y0, w, y1 - y0, YEL), VL(x + w, y0, y1 - y0, EDGE, 0.75)];
+    for (let k = 0; ; k++) {
+      const y = y0 + (k * u) / 2; if (y > y1) break; const cm = n0 + k / 2;
+      if (k % 2) { E.push(HL(x, y, w * 0.14, BLK, 0.5)); continue; }
+      E.push(HL(x, y, cm % 5 === 0 ? w * 0.4 : w * 0.24, BLK, cm % 5 === 0 ? 1.25 : 0.75));
+      const bh = u * 0.8; if (fs && y - bh / 2 > 0.02 && y + bh / 2 < SH - 0.02) E.push(TX(x + w * 0.45, y - bh / 2, w * 0.5, bh, String(cm), { size: fs, bold: cm % 10 === 0, color: BLK, font: '黑体', align: 'left', valign: 'middle', ls: 1 }));
+    }
+    return E;
+  };
+  THEMES.d20261209 = {
+    name: '卷尺', daily: '2026-12-09',
+    main: BLK, soft: 'F6EBC0', accent: RED, bg: WALL, text: INK, muted: MUTED, line: 'CFCFCA', head: '黑体', body: '微软雅黑', marker: 'square', card: 'rule',
+    headFill: BLK, headText: YEL,
+    cover(th, s, deck) {
+      const title = s.title || deck.title || ''; const ty = 5.0; const th2 = 1.3; const rx = 1.6 + 15.5 * 0.48;
+      const E = [R(0, 0, SW, SH, WALL), ...tapeH(1.6, SW + 0.3, ty, th2, 0.48, 0, 15)];
+      E.push(R(-1.2, ty - 0.8, 3.3, 3.2, CASE, { r: 0.5 }), R(-0.9, ty - 0.5, 2.7, 2.6, CASE2, { r: 0.4 }), R(1.25, ty - 0.7, 0.45, 0.28, RED, { r: 0.06 }));
+      E.push(VL(rx, ty - 0.35, th2 + 0.7, RED, 2), R(rx - 0.55, ty - 0.82, 1.1, 0.42, RED), TX(rx - 0.55, ty - 0.82, 1.1, 0.42, '量一量', { size: 12, bold: true, color: 'FFFFFF', font: '黑体', align: 'center', valign: 'middle', ls: 1 }));
+      E.push(TX(0.85, 0.7, 9, 2.4, title, { size: fitPt(title, 9, 2.4, 46, 22, 1.15), bold: true, color: INK, font: '黑体', valign: 'bottom', ls: 1.15 }));
+      if (s.sub) E.push(TX(0.85, 3.25, 7.5, 0.6, s.sub, { size: fitPt(s.sub, 7.5, 0.6, 16, 10, 1.25), color: MUTED, font: th.body, ls: 1.25 }));
+      if (s.foot) E.push(TX(2.6, 6.75, 6, 0.4, s.foot, { size: 13, color: INK, font: th.body, ls: 1 }));
+      return E;
+    },
+    section(th, s, deck, no) {
+      const t = s.title || ''; const u = 0.5; const ry = Math.min(SH - 0.8, 1.45 + (no - 1) * 1.0);
+      const E = [R(0, 0, SW, SH, DARK), ...tapeV(0.6, -0.3, SH + 0.3, 2.3, u, (no - 1) * 10, 15)];
+      E.push(HL(0.4, ry, 3.0, RED, 2.25), R(2.9, ry - 0.21, 0.42, 0.42, RED));
+      E.push(TX(4.0, 1.4, 7, 0.4, `第 ${no} 米`, { size: 14, color: YEL, font: '黑体', cs: 3, ls: 1 }), HL(4.0, 2.0, 0.6, RED, 2.5));
+      E.push(TX(4.0, 2.25, 8.4, 2.6, t, { size: fitPt(t, 8.4, 2.6, 44, 20, 1.15), bold: true, color: 'F4F2EC', font: '黑体', valign: 'top', ls: 1.15 }));
+      if (s.sub) E.push(TX(4.0, 5.0, 7.5, 0.9, s.sub, { size: fitPt(s.sub, 7.5, 0.9, 15, 9, 1.3), color: '9A9A94', font: th.body, ls: 1.3 }));
+      return E;
+    },
+    end(th, s, deck) {
+      const t = s.title || '谢谢！'; const u = 1.1;
+      const E = [R(0, 0, SW, SH, YEL)];
+      for (let k = 0; ; k++) {
+        const x = 0.3 + (k * u) / 2; if (x > SW + 0.2) break; const cm = 120 + k / 2;
+        E.push(VL(x, -0.05, k % 2 ? 0.7 : (cm % 5 === 0 ? 2.0 : 1.3), BLK, k % 2 ? 1 : (cm % 5 === 0 ? 3 : 1.75)));
+        if (!(k % 2) && inPage(x - 0.5, 1.0)) E.push(TX(x - 0.5, cm % 5 === 0 ? 2.15 : 1.45, 1.0, 0.5, String(cm), { size: cm % 5 === 0 ? 22 : 16, bold: cm % 5 === 0, color: BLK, font: '黑体', align: 'center', valign: 'middle', ls: 1 }));
+      }
+      const rx = 0.3 + 5.5 * u; E.push(VL(rx, -0.05, SH + 0.1, RED, 2.5));
+      E.push(TX(rx + 0.35, 2.9, SW - rx - 0.9, 2.1, t, { size: fitPt(t, SW - rx - 0.9, 2.1, 72, 26, 1.1), bold: true, color: BLK, font: '黑体', valign: 'bottom', ls: 1.1 }));
+      E.push(TX(rx + 0.35, 5.2, 5, 0.5, '刚　刚　好', { size: 20, color: RED, font: '黑体', bold: true, cs: 2, ls: 1 }));
+      if (s.sub) E.push(TX(rx + 0.35, 5.9, SW - rx - 0.9, 0.7, s.sub, { size: fitPt(s.sub, SW - rx - 0.9, 0.7, 14, 9, 1.25), color: '5A4A08', font: th.body, ls: 1.25 }));
+      return E;
+    },
+    frame(th, s, deck, pg) {
+      const t = s.title || ''; const n = Math.max(1, (deck.slides || []).length); const u = 0.32; const h = 0.5;
+      const E = [R(0, 0, SW, SH, WALL), ...tapeH(-0.1, SW + 0.1, 0, h, u, 0, 8)];
+      const rx = 0.75 + (SW - 1.5) * (pg / n); E.push(VL(rx, 0, h + 0.18, RED, 2));
+      E.push(TX(0.75, 0.75, SW - 3.2, 0.9, t, { size: fitPt(t, SW - 3.2, 0.9, 28, 16, 1.1), bold: true, color: INK, font: th.head, valign: 'middle', ls: 1.1 }));
+      E.push(TX(SW - 2.4, 0.95, 1.65, 0.5, `${pg} / ${n}`, { size: 12, color: MUTED, font: '黑体', align: 'right', valign: 'middle', ls: 1 }));
+      E.push(HL(0.75, 1.75, SW - 1.5, 'CFCFCA', 0.75));
+      return { E, body: { x: 0.75, y: 2.05, w: SW - 1.5, h: SH - 2.6 } };
+    },
+    imageFrame: (th, ib) => [],
+  };
+}
+// 2026-12-10：孔版印刷——只用荧光粉和群青两种油墨，大色块叠印，叠到一起的地方变成紫色；标题用两色印两遍、故意错开一点，像没套准；网点由小到大排成渐变。封面一块大蓝版和一片粉色网点叠在右边，出血；章节整页印满蓝，叫「第 1 版」；内容页四角有套准十字，顶边一条粉墨随页数越印越长；结尾写「全部印完」
+{
+  const PAPER = 'F1EEE7'; const PINK = 'F2508A'; const BLUE = '2F55C8'; const MIX = '5A3A9C'; const INK = '232842'; const MUTED = '7A7A86';
+  // 网点：在 (x, y, w, h) 里排点，点从左到右（dir=1）或从上到下（dir=2）变大；inside(x,y) 为真时用叠印色
+  const dots = (x, y, w, h, g, col, inside, dir = 1, min = 0.08, max = 0.95) => {
+    const E = [];
+    for (let i = 0; i * g < w; i++) for (let j = 0; j * g < h; j++) {
+      const t = dir === 1 ? i * g / w : j * g / h; const d = g * (min + (max - min) * t);
+      const cx = x + i * g + g / 2; const cy = y + j * g + g / 2;
+      E.push(O(cx - d / 2, cy - d / 2, d, d, inside && inside(cx, cy) ? MIX : col));
+    }
+    return E;
+  };
+  // 两色错版字：先印粉，再印蓝，错开 off
+  const twin = (x, y, w, h, t, o, off = 0.045, top = BLUE, under = PINK) => [TX(x + off, y + off, w, h, t, { ...o, color: under }), TX(x, y, w, h, t, { ...o, color: top })];
+  // 套准十字
+  const reg = (cx, cy, r, c) => [O(cx - r, cy - r, 2 * r, 2 * r, null, { line: c, lw: 0.75 }), HL(cx - r * 1.5, cy, r * 3, c, 0.75), VL(cx, cy - r * 1.5, r * 3, c, 0.75)];
+  THEMES.d20261210 = {
+    name: '孔版印刷', daily: '2026-12-10',
+    main: BLUE, soft: 'E6E4F0', accent: PINK, bg: PAPER, text: INK, muted: MUTED, line: 'D8D4CC', head: '黑体', body: '微软雅黑', marker: 'dot', card: 'rule',
+    headFill: BLUE, headText: PAPER,
+    cover(th, s, deck) {
+      const title = s.title || deck.title || '';
+      const bx = 8.0; const by = -0.3; const bw = SW - bx + 0.3; const bh = 4.9;
+      const inB = (x, y) => x > bx && y < by + bh;
+      const E = [R(0, 0, SW, SH, PAPER), R(bx, by, bw, bh, BLUE), ...dots(6.3, 3.3, 7.1, 4.3, 0.3, PINK, inB, 1)];
+      E.push(TX(0.85, 0.8, 5, 0.35, '双色印刷　第 1 版', { size: 12, color: MUTED, font: '黑体', cs: 3, ls: 1 }));
+      E.push(...twin(0.85, 1.3, 6.4, 2.8, title, { size: fitPt(title, 6.4, 2.8, 48, 22, 1.12), bold: true, font: '黑体', valign: 'top', ls: 1.12 }, 0.05));
+      if (s.sub) E.push(TX(0.85, 4.35, 5.0, 0.9, s.sub, { size: fitPt(s.sub, 5.0, 0.9, 16, 10, 1.3), color: INK, font: th.body, ls: 1.3 }));
+      if (s.foot) E.push(TX(0.85, 6.6, 4.5, 0.4, s.foot, { size: 13, color: MUTED, font: th.body, ls: 1 }));
+      E.push(...reg(0.45, 0.45, 0.12, INK));
+      return E;
+    },
+    section(th, s, deck, no) {
+      const t = s.title || ''; const flip = no % 2 === 0;
+      const E = [R(0, 0, SW, SH, BLUE), ...dots(flip ? -0.1 : 6.9, -0.1, 6.5, SH + 0.2, 0.32, MIX, null, 2, 0.05, 0.9)];
+      E.push(TX(0.85, 1.2, 5, 0.4, `第 ${no} 版`, { size: 14, color: PINK, font: '黑体', bold: true, cs: 3, ls: 1 }));
+      const tx = flip ? 6.9 : 0.85;
+      E.push(...twin(tx, 1.85, 5.7, 3.0, t, { size: fitPt(t, 5.7, 3.0, 42, 18, 1.15), bold: true, font: '黑体', valign: 'top', ls: 1.15 }, 0.05, PAPER, PINK));
+      if (s.sub) E.push(TX(tx, 5.05, 5.4, 0.9, s.sub, { size: fitPt(s.sub, 5.4, 0.9, 15, 9, 1.3), color: 'C9D2F0', font: th.body, ls: 1.3 }));
+      E.push(...reg(SW - 0.45, SH - 0.45, 0.12, PAPER));
+      return E;
+    },
+    end(th, s, deck) {
+      const t = s.title || '谢谢！';
+      const E = [R(0, 0, SW, SH, PAPER), R(-0.2, 4.6, SW + 0.4, SH - 4.4, PINK), ...dots(-0.1, 4.6, SW + 0.2, 3.0, 0.3, MIX, null, 2, 0.05, 0.85)];
+      E.push(...twin(0.85, 1.0, 10, 2.7, t, { size: fitPt(t, 10, 2.7, 96, 30, 1.05), bold: true, font: '黑体', valign: 'bottom', ls: 1.05 }, 0.09));
+      E.push(TX(0.85, 3.85, 4, 0.45, '全部印完', { size: 16, color: PINK, bold: true, font: '黑体', cs: 4, ls: 1 }));
+      if (s.sub) E.push(TX(3.6, 3.85, 8.8, 0.45, s.sub, { size: fitPt(s.sub, 8.8, 0.45, 14, 9, 1.2), color: MUTED, font: th.body, align: 'right', ls: 1.2 }));
+      E.push(...reg(0.45, 0.45, 0.12, INK), ...reg(SW - 0.45, 0.45, 0.12, INK));
+      return E;
+    },
+    frame(th, s, deck, pg) {
+      const t = s.title || ''; const n = Math.max(1, (deck.slides || []).length); const p = Math.min(1, pg / n);
+      const E = [R(0, 0, SW, SH, PAPER), R(0, 0, SW, 0.14, BLUE), R(0, 0.06, SW * p, 0.14, PINK)];
+      if (p > 0) E.push(R(0, 0.06, SW * p, 0.08, MIX));
+      E.push(...reg(0.42, 0.55, 0.1, MUTED), ...reg(SW - 0.42, SH - 0.42, 0.1, MUTED));
+      E.push(TX(0.85, 0.5, SW - 3.4, 0.95, t, { size: fitPt(t, SW - 3.4, 0.95, 28, 16, 1.1), bold: true, color: INK, font: th.head, valign: 'middle', ls: 1.1 }), R(0.85, 1.42, 0.5, 0.06, PINK), R(0.89, 1.46, 0.5, 0.06, BLUE));
+      E.push(TX(SW - 2.4, 0.67, 1.6, 0.5, `第 ${pg} 张`, { size: 12, color: MUTED, font: '黑体', align: 'right', valign: 'middle', ls: 1 }));
+      E.push(HL(1.5, 1.49, SW - 2.35, 'D8D4CC', 0.75));
+      return { E, body: { x: 0.85, y: 1.9, w: SW - 1.7, h: SH - 2.65 } };
+    },
+    imageFrame: (th, ib) => [],
+  };
+}
+// 2026-12-11：印章——一方巨大的朱红印章做主角，白色刻字，边缘有几处残破，像真盖出来的。封面右边一方「开卷有益」四字白文印；章节换墨黑底，左上角一方单字大印（壹、贰、叁……）出血，叫「第一方」；内容页右边一方小页码印，随页数往下走；结尾整页就是一方印面，白字刻「谢谢」，下面写「圆满」
+{
+  const PAPER = 'EEEAE0'; const ZHU = 'C0392B'; const INKB = '1F1D1B'; const INK = '242120'; const MUTED = '807870'; const SOFT = 'B7AFA4';
+  const CN = ['〇', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+  const BIG = ['壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖', '拾'];
+  const cn = (n) => (n <= 10 ? CN[n] : n < 20 ? '十' + CN[n - 10] : CN[Math.floor(n / 10)] + '十' + (n % 10 ? CN[n % 10] : ''));
+  // 残破：在印边上挖几个底色小块（位置固定，不随机）
+  const chips = (x, y, s, bg) => [
+    R(x + s * 0.18, y - 0.01, s * 0.07, s * 0.022, bg), R(x + s * 0.62, y - 0.01, s * 0.12, s * 0.018, bg), R(x - 0.01, y + s * 0.41, s * 0.02, s * 0.09, bg),
+    R(x + s - s * 0.018, y + s * 0.7, s * 0.03, s * 0.06, bg), R(x + s * 0.35, y + s - s * 0.02, s * 0.1, s * 0.03, bg), R(x + s * 0.83, y + s * 0.12, s * 0.02, s * 0.02, bg),
+  ];
+  // 白文印：s 边长；chars 按「从右往左、从上往下」读
+  const seal = (x, y, s, chars, bg, font = '宋体') => {
+    const E = [R(x, y, s, s, ZHU)]; const b = s * 0.06;
+    E.push(R(x + b, y + b, s - 2 * b, s * 0.012, bg), R(x + b, y + s - b - s * 0.012, s - 2 * b, s * 0.012, bg), R(x + b, y + b, s * 0.012, s - 2 * b, bg), R(x + s - b - s * 0.012, y + b, s * 0.012, s - 2 * b, bg));
+    const k = chars.length === 1 ? 1 : 2; const cell = (s - 2 * b) / k; const pt = cell * 72 * 0.82;
+    chars.forEach((c, i) => { const col = k === 1 ? 0 : 1 - Math.floor(i / 2); const row = k === 1 ? 0 : i % 2;
+      E.push(TX(x + b + col * cell, y + b + row * cell, cell, cell, c, { size: pt, bold: true, color: bg === INKB ? PAPER : PAPER, font, align: 'center', valign: 'middle', ls: 1 })); });
+    E.push(...chips(x, y, s, bg));
+    return E;
+  };
+  THEMES.d20261211 = {
+    name: '印章', daily: '2026-12-11',
+    main: ZHU, soft: 'F2E3DC', accent: ZHU, bg: PAPER, text: INK, muted: MUTED, line: 'D6CFC3', head: '宋体', body: '微软雅黑', marker: 'square', card: 'rule',
+    headFill: ZHU, headText: PAPER,
+    cover(th, s, deck) {
+      const title = s.title || deck.title || ''; const sz = 5.8;
+      const E = [R(0, 0, SW, SH, PAPER), ...seal(SW - 5.55, 1.0, sz, ['开', '卷', '有', '益'], PAPER)];
+      E.push(TX(0.85, 0.8, 5, 0.35, '开　卷', { size: 13, color: MUTED, font: '宋体', cs: 4, ls: 1 }), R(0.85, 1.3, 0.5, 0.06, ZHU));
+      E.push(TX(0.85, 1.6, 6.4, 2.9, title, { size: fitPt(title, 6.4, 2.9, 46, 22, 1.2), bold: true, color: INK, font: '宋体', valign: 'top', ls: 1.2 }));
+      if (s.sub) E.push(TX(0.85, 4.75, 5.8, 0.9, s.sub, { size: fitPt(s.sub, 5.8, 0.9, 16, 10, 1.3), color: MUTED, font: th.body, ls: 1.3 }));
+      if (s.foot) E.push(TX(0.85, 6.6, 5, 0.4, s.foot, { size: 13, color: INK, font: th.body, ls: 1 }));
+      return E;
+    },
+    section(th, s, deck, no) {
+      const t = s.title || ''; const sz = 5.6;
+      const E = [R(0, 0, SW, SH, INKB), ...seal(-0.3, -0.3, sz, [BIG[(no - 1) % 10]], INKB)];
+      E.push(TX(6.0, 1.5, 6, 0.4, `第${cn(no)}方`, { size: 15, color: ZHU, font: '宋体', bold: true, cs: 4, ls: 1 }), R(6.0, 2.1, 0.5, 0.06, ZHU));
+      E.push(TX(6.0, 2.4, 6.6, 2.6, t, { size: fitPt(t, 6.6, 2.6, 44, 20, 1.2), bold: true, color: PAPER, font: '宋体', valign: 'top', ls: 1.2 }));
+      if (s.sub) E.push(TX(6.0, 5.2, 6.2, 0.9, s.sub, { size: fitPt(s.sub, 6.2, 0.9, 15, 9, 1.3), color: SOFT, font: th.body, ls: 1.3 }));
+      return E;
+    },
+    end(th, s, deck) {
+      const t = s.title || '谢谢！'; const b = 0.35;
+      const E = [R(0, 0, SW, SH, ZHU)];
+      E.push(R(b, b, SW - 2 * b, 0.05, PAPER), R(b, SH - b - 0.05, SW - 2 * b, 0.05, PAPER), R(b, b, 0.05, SH - 2 * b, PAPER), R(SW - b - 0.05, b, 0.05, SH - 2 * b, PAPER));
+      E.push(R(2.1, b - 0.02, 0.5, 0.09, ZHU), R(SW - b - 0.04, 4.6, 0.09, 0.4, ZHU), R(8.4, SH - b - 0.07, 0.7, 0.1, ZHU));
+      E.push(TX(1.2, 1.3, SW - 2.4, 3.6, t, { size: fitPt(t, SW - 2.4, 3.6, 150, 40, 1.05), bold: true, color: PAPER, font: '宋体', align: 'center', valign: 'middle', ls: 1.05 }));
+      E.push(TX(1.2, 5.2, SW - 2.4, 0.5, '圆　满', { size: 20, color: PAPER, font: '宋体', align: 'center', cs: 6, ls: 1 }));
+      if (s.sub) E.push(TX(1.2, 5.85, SW - 2.4, 0.6, s.sub, { size: fitPt(s.sub, SW - 2.4, 0.6, 14, 9, 1.25), color: 'F0C9C2', font: th.body, align: 'center', ls: 1.25 }));
+      return E;
+    },
+    frame(th, s, deck, pg) {
+      const t = s.title || ''; const n = Math.max(1, (deck.slides || []).length); const p = Math.min(1, Math.max(0, (pg - 1) / Math.max(1, n - 1)));
+      const sz = 0.62; const sy = 0.45 + (SH - 1.3 - sz) * p;
+      const E = [R(0, 0, SW, SH, PAPER), VL(SW - 0.93, 0, SH, 'DDD6CA', 0.75)];
+      const label = cn(pg); E.push(R(SW - 0.93 - sz / 2, sy, sz, sz, ZHU), R(SW - 0.93 - sz / 2 + 0.05, sy + 0.05, sz - 0.1, 0.012, PAPER), R(SW - 0.93 - sz / 2 + 0.05, sy + sz - 0.062, sz - 0.1, 0.012, PAPER));
+      E.push(TX(SW - 0.93 - sz / 2, sy + 0.04, sz, sz - 0.08, label, { size: label.length > 2 ? 11 : label.length > 1 ? 14 : 20, bold: true, color: PAPER, font: '宋体', align: 'center', valign: 'middle', ls: 1 }));
+      E.push(TX(0.85, 0.5, SW - 3.0, 0.95, t, { size: fitPt(t, SW - 3.0, 0.95, 28, 16, 1.15), bold: true, color: INK, font: '宋体', valign: 'middle', ls: 1.15 }));
+      E.push(R(0.85, 1.48, 0.45, 0.06, ZHU), HL(1.38, 1.51, SW - 2.9, 'D6CFC3', 0.75));
+      return { E, body: { x: 0.85, y: 1.85, w: SW - 2.45, h: SH - 2.6 } };
+    },
+    imageFrame: (th, ib) => [],
+  };
+}
 /* ===== 每日新风格结束 ===== */
 
 /* ---- 网页预览：同一组图元画成 HTML ---- */
