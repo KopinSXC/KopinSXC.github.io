@@ -6494,6 +6494,75 @@ function composeSlide(s, deck) {
     imageFrame: (th, ib) => [],
   };
 }
+// 2026-12-06：毛线编织——米白色粗棒针织物的特写，针脚放得很大，靠一亮一暗做出毛线的凹凸，几乎不用别的颜色；只有「正在织的那一行」用一根酒红毛线，意思固定。封面一大块织物从右边出血，最上面一行挂在木针上、是红的；章节换深色底，左边一条粗围巾上下出血，红色那一行随章节往下走，叫「第 1 行」；内容页左边一条细围巾随页数织长，最末一行是红的；结尾叫「收针」
+{
+  const LIGHT = 'F4F1EB'; const DARK = '2D2926'; const BASE = 'DFD3BE'; const LEG = 'F3ECDF'; const SHADE = 'C3B398';
+  const RED = '9E2F3B'; const RED_L = 'BE4A55'; const RED_D = '7A2230'; const WOOD = 'B89466'; const WOOD_D = '957247';
+  const INK = '2D2926'; const MUTED = '857B70'; const PALE = 'B8AEA2';
+  // 织物：row 行用 hot(row) 判断是不是红线那一行
+  const knit = (x, y, cols, rows, sw, sh, hot = () => false) => {
+    const E = []; const lw = Math.max(1.5, sw * 72 * 0.2);
+    for (let r = 0; r < rows; r++) {
+      const red = hot(r); const yy = y + r * sh; const leg = red ? RED_L : LEG; const sh2 = red ? RED_D : SHADE;
+      E.push(R(x, yy, cols * sw, sh + 0.01, red ? RED : BASE));
+      for (let i = 0; i < cols; i++) {
+        const cx = x + (i + 0.5) * sw; const top = yy + sh * 0.08; const bot = yy + sh * 1.02; const d = sw * 0.045;
+        E.push(LN(cx - sw * 0.3 + d, top + d, cx + d, bot, sh2, lw), LN(cx + sw * 0.3 + d, top + d, cx + d, bot, sh2, lw));
+        E.push(LN(cx - sw * 0.3, top, cx - sw * 0.025, bot - d, leg, lw), LN(cx + sw * 0.3, top, cx + sw * 0.025, bot - d, leg, lw));
+      }
+    }
+    return E;
+  };
+  const needle = (x1, x2, y, d) => [R(x1, y - d / 2, x2 - x1, d, WOOD), HL(x1, y + d / 2 - 0.015, x2 - x1, WOOD_D, 1), O(x1 - d, y - d, d * 2, d * 2, WOOD_D)];
+  // 针上一排线圈（红线那一行）
+  const loops = (x, y, cols, sw, h) => { const E = []; for (let i = 0; i < cols; i++) E.push(O(x + i * sw + sw * 0.1, y - h / 2, sw * 0.8, h, RED, { line: RED_D, lw: 1 })); return E; };
+  THEMES.d20261206 = {
+    name: '毛线编织', daily: '2026-12-06',
+    main: INK, soft: 'ECE5D8', accent: RED, bg: LIGHT, text: INK, muted: MUTED, line: 'DDD5C8', head: '黑体', body: '微软雅黑', marker: 'dot', card: 'rule',
+    headFill: INK, headText: LIGHT,
+    cover(th, s, deck) {
+      const title = s.title || deck.title || ''; const sw = 1.05; const sh = 0.86; const x0 = 7.3; const ny = 1.25;
+      const E = [R(0, 0, SW, SH, LIGHT), ...knit(x0, ny + 0.28, 6, 8, sw, sh, (r) => r === 0)];
+      E.push(...loops(x0, ny, 6, sw, 0.62), ...needle(x0 - 1.1, SW + 0.2, ny, 0.2));
+      E.push(TX(0.85, 0.85, 5, 0.35, '起　针', { size: 13, color: MUTED, font: '黑体', cs: 4, ls: 1 }), R(0.85, 1.35, 0.5, 0.06, RED));
+      E.push(TX(0.85, 1.65, 5.6, 2.8, title, { size: fitPt(title, 5.6, 2.8, 44, 22, 1.15), bold: true, color: INK, font: '黑体', valign: 'top', ls: 1.15 }));
+      if (s.sub) E.push(TX(0.85, 4.65, 5.2, 0.9, s.sub, { size: fitPt(s.sub, 5.2, 0.9, 16, 10, 1.3), color: MUTED, font: th.body, ls: 1.3 }));
+      if (s.foot) E.push(TX(0.85, 6.6, 5, 0.4, s.foot, { size: 13, color: INK, font: th.body, ls: 1 }));
+      return E;
+    },
+    section(th, s, deck, no) {
+      const t = s.title || ''; const sw = 0.95; const sh = 0.78; const rows = 11; const hot = Math.min(rows - 2, 1 + (no - 1) * 2);
+      const E = [R(0, 0, SW, SH, DARK), ...knit(0.7, -0.4, 4, rows, sw, sh, (r) => r === hot)];
+      const ry = -0.4 + hot * sh;
+      E.push(TX(5.6, 1.4, 6, 0.4, `第 ${no} 行`, { size: 14, color: RED_L, font: '黑体', bold: true, cs: 3, ls: 1 }), R(5.6, 2.0, 0.5, 0.06, RED_L));
+      E.push(TX(5.6, 2.3, 7.0, 2.6, t, { size: fitPt(t, 7.0, 2.6, 44, 20, 1.15), bold: true, color: LIGHT, font: '黑体', valign: 'top', ls: 1.15 }));
+      if (s.sub) E.push(TX(5.6, 5.1, 6.5, 0.9, s.sub, { size: fitPt(s.sub, 6.5, 0.9, 15, 9, 1.3), color: PALE, font: th.body, ls: 1.3 }));
+      E.push(HL(4.5, ry + sh / 2, 0.7, RED_L, 1));
+      return E;
+    },
+    end(th, s, deck) {
+      const t = s.title || '谢谢！'; const sw = 1.05; const sh = 0.86; const y0 = 4.7;
+      const E = [R(0, 0, SW, SH, DARK), ...knit(-0.3, y0, 14, 4, sw, sh)];
+      for (let i = 0; i < 14; i++) E.push(O(-0.3 + i * sw + 0.03, y0 - 0.2, sw - 0.06, 0.38, BASE, { line: SHADE, lw: 1 }));
+      E.push(TX(0.85, 0.9, 8.5, 2.3, t, { size: fitPt(t, 8.5, 2.3, 72, 26, 1.1), bold: true, color: LIGHT, font: '黑体', valign: 'bottom', ls: 1.1 }));
+      E.push(R(0.85, 3.5, 0.5, 0.06, RED_L), TX(1.55, 3.33, 3, 0.42, '收　针', { size: 17, color: RED_L, font: '宋体', cs: 4, ls: 1 }));
+      if (s.sub) E.push(TX(0.85, 3.95, 8, 0.45, s.sub, { size: fitPt(s.sub, 8, 0.45, 14, 9, 1.2), color: PALE, font: th.body, ls: 1.2 }));
+      return E;
+    },
+    frame(th, s, deck, pg) {
+      const t = s.title || ''; const n = Math.max(1, (deck.slides || []).length);
+      const sw = 0.36; const sh = 0.3; const maxRows = 23; const rows = Math.max(2, Math.round((pg / n) * maxRows));
+      const E = [R(0, 0, SW, SH, LIGHT), ...knit(0.3, -0.05, 3, rows, sw, sh, (r) => r === rows - 1)];
+      E.push(...needle(0.15, 1.65, -0.05 + rows * sh + 0.03, 0.08));
+      const L = 2.05;
+      E.push(TX(L, 0.45, SW - L - 2.3, 0.95, t, { size: fitPt(t, SW - L - 2.3, 0.95, 28, 16, 1.1), bold: true, color: INK, font: th.head, valign: 'middle', ls: 1.1 }));
+      E.push(TX(SW - 2.4, 0.62, 1.75, 0.5, `第 ${pg} 行`, { size: 12, color: MUTED, font: '黑体', align: 'right', valign: 'middle', ls: 1 }));
+      E.push(R(L, 1.45, 0.5, 0.06, RED), HL(L + 0.55, 1.48, SW - L - 1.2, 'DDD5C8', 0.75));
+      return { E, body: { x: L, y: 1.85, w: SW - L - 0.65, h: SH - 2.6 } };
+    },
+    imageFrame: (th, ib) => [],
+  };
+}
 // 2026-12-07：航海信号旗——国际信号旗的大色块（红、蓝、黄、白），平涂、硬边，像包豪斯那样直接拿旗子做构成。封面右边一根升旗绳，三面大旗挂在上面，上下出血；章节整页左半是一面巨大的旗，每章换一面，叫「第 1 面旗」；内容页右边一根绳，页数越往后升起的小旗越多；结尾换深蓝底，一串彩旗斜着挂满整页，叫「满旗」
 {
   const SEA = 'E3E6E5'; const RED = 'C42F2A'; const BLUE = '1E3D86'; const YEL = 'EDBE2E'; const WHT = 'F8F7F2'; const BLK = '1B1C1F';
