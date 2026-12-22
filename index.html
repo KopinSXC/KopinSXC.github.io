@@ -7500,6 +7500,73 @@ function composeSlide(s, deck) {
     imageFrame: (th, ib) => [],
   };
 }
+// 2026-12-21：沙漏——一只巨大的沙漏立在页面上，上下木帽被页边裁掉，玻璃只用细线勾，沙子是唯一的颜色（赭石），意思是「已经过去的时间」。封面沙子刚开始往下落；章节换深色，叫「第 1 刻」，每一章下面的沙堆高一截；内容页右上角一只小沙漏，沙子随页数往下漏；结尾沙子全部落下，写「沙已落尽」
+{
+  const PAPER = 'E9EBEC'; const INK = '1E232A'; const MUTED = '666D77'; const SAND = 'C08A3E'; const DARK = '1B1F25'; const DLINE = 'C3C8D0'; const DTEXT = 'EEF0F2';
+  // 沙漏：中心 cx，上下 yt..yb，宽 W，p 是已经落下的比例
+  const glass = (cx, yt, yb, W, p, line, cap, lw = 1.25) => {
+    const E = []; const capH = Math.max(0.12, (yb - yt) * 0.045); const n = Math.max(0.05, W * 0.04); const ym = (yt + yb) / 2;
+    const t0 = yt + capH; const b0 = yb - capH; const st = (yb - yt) * 0.06; const hw = W / 2 - W * 0.05;
+    const half = (y) => (y <= ym ? n / 2 + (hw - n / 2) * Math.min(1, (ym - y) / (ym - t0 - st)) : n / 2 + (hw - n / 2) * Math.min(1, (y - ym) / (b0 - st - ym)));
+    // 沙子
+    const topH = (ym - t0 - st) * 0.92 * (1 - p); const ys = ym - topH;
+    if (topH > 0.01) { const ws = half(ys); E.push(R(cx - n / 2, ys, n, topH, SAND), TRI(cx - ws, ys, ws - n / 2 + 0.03, topH, SAND, { flipH: true, flipV: true }), TRI(cx + n / 2 - 0.03, ys, ws - n / 2 + 0.03, topH, SAND, { flipV: true })); }
+    const botH = (b0 - ym) * 0.7 * p;
+    if (botH > 0.01) {
+      const yp = b0 - botH; const wb = half(b0 - 0.001); const wp = half(yp); const flat = Math.min(botH, st);
+      E.push(R(cx - wb, b0 - flat - 0.01, wb * 2, flat + 0.015, SAND));
+      if (botH > flat) { const h2 = botH - flat; const y2 = b0 - flat; E.push(R(cx - wp, yp, wp * 2, h2 + 0.03, SAND), TRI(cx - wb, yp, wb - wp + 0.03, h2 + 0.03, SAND, { flipH: true }), TRI(cx + wp - 0.03, yp, wb - wp + 0.03, h2 + 0.03, SAND)); void y2; }
+      const mh = Math.min(0.5, W * 0.08) * Math.min(1, p * 3); const mw = wp * 0.75;
+      if (p < 1) E.push(TRI(cx - mw, yp - mh, mw + 0.005, mh + 0.005, SAND, { flipH: true }), TRI(cx, yp - mh, mw, mh + 0.005, SAND), VL(cx, ym, yp - mh - ym, SAND, Math.max(0.75, n * 20)));
+    }
+    // 玻璃
+    [-1, 1].forEach((sg) => {
+      E.push(VL(cx + sg * hw, t0, st, line, lw), LN(cx + sg * hw, t0 + st, cx + sg * n / 2, ym, line, lw), LN(cx + sg * n / 2, ym, cx + sg * hw, b0 - st, line, lw), VL(cx + sg * hw, b0 - st, st, line, lw));
+      E.push(VL(cx + sg * (W / 2 + 0.02), t0, b0 - t0, line, lw * 0.8));
+    });
+    E.push(R(cx - W / 2 - 0.25, yt, W + 0.5, capH, cap), R(cx - W / 2 - 0.25, b0, W + 0.5, capH, cap));
+    return E;
+  };
+  THEMES.d20261221 = {
+    name: '沙漏', daily: '2026-12-21',
+    main: INK, soft: 'DCDFE1', accent: SAND, bg: PAPER, text: INK, muted: MUTED, line: 'CDD1D5', head: '黑体', body: '微软雅黑', marker: 'square', card: 'rule',
+    headFill: INK, headText: PAPER,
+    cover(th, s, deck) {
+      const title = s.title || deck.title || '';
+      const E = [R(0, 0, SW, SH, PAPER), ...glass(9.9, -0.45, SH + 0.45, 4.8, 0.22, INK, INK, 1.4)];
+      E.push(TX(0.8, 0.95, 4, 0.35, '计　时', { size: 13, color: SAND, font: '黑体', bold: true, cs: 4, ls: 1 }), R(0.8, 1.42, 0.5, 0.06, INK));
+      E.push(TX(0.8, 1.65, 5.6, 2.7, title, { size: fitPt(title, 5.6, 2.7, 36, 18, 1.15), bold: true, color: INK, font: '黑体', valign: 'top', ls: 1.15 }));
+      if (s.sub) E.push(TX(0.8, 4.55, 5.4, 1.0, s.sub, { size: fitPt(s.sub, 5.4, 1.0, 15, 9, 1.3), color: MUTED, font: th.body, ls: 1.3 }));
+      if (s.foot) E.push(TX(0.8, 6.75, 5.4, 0.35, s.foot, { size: 12, color: MUTED, font: th.body, ls: 1 }));
+      return E;
+    },
+    section(th, s, deck, no) {
+      const t = s.title || ''; const secs = Math.max(no, (deck.slides || []).filter((x) => x.layout === 'section').length || 3); const p = Math.min(0.9, no / (secs + 1));
+      const E = [R(0, 0, SW, SH, DARK), ...glass(3.1, -0.45, SH + 0.45, 4.2, p, DLINE, '3A414B', 1.2)];
+      E.push(TX(6.8, 1.7, 5.8, 0.4, `第 ${no} 刻`, { size: 14, color: SAND, font: '黑体', bold: true, cs: 3, ls: 1 }), R(6.8, 2.22, 0.5, 0.06, DTEXT));
+      E.push(TX(6.8, 2.5, 5.8, 2.6, t, { size: fitPt(t, 5.8, 2.6, 38, 16, 1.15), bold: true, color: DTEXT, font: '黑体', valign: 'top', ls: 1.15 }));
+      if (s.sub) E.push(TX(6.8, 5.25, 5.8, 0.9, s.sub, { size: fitPt(s.sub, 5.8, 0.9, 14, 9, 1.3), color: '9AA1AB', font: th.body, ls: 1.3 }));
+      return E;
+    },
+    end(th, s, deck) {
+      const t = s.title || '谢谢！';
+      const E = [R(0, 0, SW, SH, DARK), ...glass(9.6, 0.7, 6.8, 3.0, 1, DLINE, '3A414B', 1.2)];
+      E.push(TX(0.8, 1.5, 6.4, 2.1, t, { size: fitPt(t, 6.4, 2.1, 60, 22, 1.1), bold: true, color: DTEXT, font: '黑体', valign: 'bottom', ls: 1.1 }));
+      E.push(R(0.8, 3.92, 0.5, 0.06, SAND), TX(1.5, 3.72, 4, 0.42, '沙已落尽', { size: 16, color: SAND, font: '宋体', cs: 3, ls: 1 }));
+      if (s.sub) E.push(TX(0.8, 4.4, 6.2, 0.7, s.sub, { size: fitPt(s.sub, 6.2, 0.7, 14, 9, 1.2), color: '9AA1AB', font: th.body, ls: 1.2 }));
+      return E;
+    },
+    frame(th, s, deck, pg) {
+      const t = s.title || ''; const n = Math.max(1, (deck.slides || []).length); const p = Math.min(1, pg / n);
+      const E = [R(0, 0, SW, SH, PAPER), ...glass(SW - 1.15, 0.3, 1.75, 0.78, p, INK, INK, 0.9)];
+      E.push(TX(0.8, 0.6, SW - 3.6, 1.0, t, { size: fitPt(t, SW - 3.6, 1.0, 28, 16, 1.1), bold: true, color: INK, font: th.head, valign: 'middle', ls: 1.1 }));
+      E.push(TX(SW - 3.3, 1.2, 1.5, 0.4, `${pg} / ${n}`, { size: 11, color: MUTED, font: '黑体', align: 'right', valign: 'middle', ls: 1 }));
+      E.push(R(0.8, 1.86, 0.5, 0.06, SAND), HL(1.35, 1.89, SW - 2.15, 'CDD1D5', 0.75));
+      return { E, body: { x: 0.8, y: 2.2, w: SW - 1.6, h: SH - 2.8 } };
+    },
+    imageFrame: (th, ib) => [],
+  };
+}
 /* ===== 每日新风格结束 ===== */
 
 /* ---- 网页预览：同一组图元画成 HTML ---- */
